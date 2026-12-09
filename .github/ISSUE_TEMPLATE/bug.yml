@@ -1,0 +1,217 @@
+name: Bug report
+description: Report incorrect behaviour, execution failures, or regressions in Stratum.
+title: "[Bug]: "
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Use this form to report incorrect behaviour or execution
+              failures in Stratum.
+
+              Provide observed behaviour and reproducible evidence where
+              possible.
+
+              Do not include credentials, authentication tokens,
+              private configuration, or sensitive system information.
+
+              Security vulnerabilities should be reported privately to
+              the maintainer rather than disclosed in a public issue.
+
+    - type: textarea
+      id: summary
+      attributes:
+          label: Defect summary
+          description: Describe the problem concisely.
+          placeholder: What went wrong?
+      validations:
+          required: true
+
+    - type: dropdown
+      id: component
+      attributes:
+          label: Affected component
+          description: Select the primary affected component, if known.
+          options:
+              - Bootstrapper
+              - Provisioning orchestrator
+              - Shared libraries
+              - Provisioning modules
+              - Configuration
+              - Package management
+              - Terminal interface
+              - Security and privilege management
+              - Testing and validation
+              - Release packaging and distribution
+              - Documentation
+              - Development workflow
+              - Multiple components
+              - Unknown
+      validations:
+          required: true
+
+    - type: input
+      id: stratum-version
+      attributes:
+          label: Stratum version or revision
+          description: Identify the release, commit, or development branch being tested.
+          placeholder: "v0.1.0, commit identifier, or branch name"
+      validations:
+          required: true
+
+    - type: dropdown
+      id: environment
+      attributes:
+          label: Execution environment
+          description: Where did the problem occur?
+          options:
+              - Disposable virtual machine
+              - Windows Subsystem for Linux
+              - Physical Linux machine
+              - Container
+              - GitHub Actions
+              - Other
+              - Unknown
+      validations:
+          required: true
+
+    - type: input
+      id: distribution
+      attributes:
+          label: Linux distribution and release
+          description: Identify the operating system, if applicable.
+          placeholder: "Lubuntu 26.04, Debian 13, or Ubuntu 26.04"
+
+    - type: input
+      id: architecture
+      attributes:
+          label: CPU architecture
+          description: Identify the target architecture, if known.
+          placeholder: "x86_64 or aarch64"
+
+    - type: input
+      id: shell
+      attributes:
+          label: Shell and version
+          description: Identify the shell used for execution, if relevant.
+          placeholder: "/bin/sh (dash) or Bash 5.x"
+
+    - type: dropdown
+      id: system-state
+      attributes:
+          label: Initial system state
+          description: Describe the system before the affected execution.
+          options:
+              - Fresh operating system installation
+              - Previously bootstrapped system
+              - Previously provisioned system
+              - Partially completed provisioning
+              - Existing development environment
+              - Other
+              - Unknown
+      validations:
+          required: true
+
+    - type: textarea
+      id: reproduction
+      attributes:
+          label: Steps to reproduce
+          description: Provide the sequence of actions that produces the defect.
+          placeholder: |
+              1. Establish the initial environment.
+              2. Execute the relevant command.
+              3. Observe the resulting behaviour.
+      validations:
+          required: true
+
+    - type: textarea
+      id: expected-behaviour
+      attributes:
+          label: Expected behaviour
+          description: What should have happened?
+      validations:
+          required: true
+
+    - type: textarea
+      id: observed-behaviour
+      attributes:
+          label: Observed behaviour
+          description: What actually happened?
+      validations:
+          required: true
+
+    - type: textarea
+      id: diagnostic-output
+      attributes:
+          label: Diagnostic output
+          description: Provide relevant, sanitized command output or logs.
+          placeholder: |
+              Include relevant error messages, exit statuses,
+              or diagnostic output.
+
+              Remove credentials and sensitive information.
+          render: shell
+
+    - type: dropdown
+      id: reproducibility
+      attributes:
+          label: Reproducibility
+          description: How consistently does the problem occur?
+          options:
+              - Every execution
+              - Intermittently
+              - Observed once
+              - Unable to reproduce
+              - Unknown
+      validations:
+          required: true
+
+    - type: dropdown
+      id: regression
+      attributes:
+          label: Regression status
+          description: Did this behaviour previously work?
+          options:
+              - Yes
+              - No
+              - Unknown
+      validations:
+          required: true
+
+    - type: textarea
+      id: impact
+      attributes:
+          label: Impact
+          description: Describe the consequences of the defect.
+          placeholder: |
+              Examples include blocked provisioning, incorrect
+              configuration, incomplete cleanup, or degraded usability.
+      validations:
+          required: true
+
+    - type: textarea
+      id: recovery
+      attributes:
+          label: Recovery or workaround
+          description: Describe any known recovery procedure or workaround.
+
+    - type: textarea
+      id: references
+      attributes:
+          label: Related references
+          description: Identify related issues, ADRs, contracts, or implementation plans.
+
+    - type: textarea
+      id: additional-context
+      attributes:
+          label: Additional context
+          description: Provide other relevant observations or environmental details.
+
+    - type: checkboxes
+      id: reporting-confirmation
+      attributes:
+          label: Reporting confirmation
+          options:
+              - label: I have removed credentials and sensitive information from this report.
+                required: true
+              - label: I have distinguished observed behaviour from assumptions where possible.
+                required: true

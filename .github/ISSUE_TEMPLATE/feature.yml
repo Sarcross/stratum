@@ -1,0 +1,152 @@
+name: Feature request
+description: Propose new Stratum functionality or a significant improvement.
+title: "[Feature]: "
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Use this form to propose new functionality or a significant
+              improvement to Stratum.
+
+              Describe the required outcome rather than prescribing an
+              implementation unless a particular approach is necessary.
+
+              Submission of an issue does not constitute implementation
+              approval.
+
+    - type: textarea
+      id: objective
+      attributes:
+          label: Objective
+          description: What should Stratum accomplish?
+          placeholder: Describe the intended outcome.
+      validations:
+          required: true
+
+    - type: textarea
+      id: context
+      attributes:
+          label: Context and motivation
+          description: Why is this functionality required?
+          placeholder: |
+              Describe the problem, use case, or development requirement
+              motivating this request.
+      validations:
+          required: true
+
+    - type: dropdown
+      id: component
+      attributes:
+          label: Affected component
+          description: Select the primary component, if known.
+          options:
+              - Bootstrapper
+              - Provisioning orchestrator
+              - Shared libraries
+              - Provisioning modules
+              - Configuration
+              - Package management
+              - Terminal interface
+              - Security and privilege management
+              - Testing and validation
+              - Release packaging and distribution
+              - Documentation
+              - Development workflow
+              - Multiple components
+              - Other or not yet determined
+      validations:
+          required: true
+
+    - type: input
+      id: milestone
+      attributes:
+          label: Target milestone or release
+          description: Identify the relevant milestone or release, if known.
+          placeholder: "M2 or v0.1.0"
+
+    - type: textarea
+      id: scope
+      attributes:
+          label: Expected scope
+          description: What functionality should be included?
+          placeholder: |
+              - Required capability
+              - Required behaviour
+              - Expected deliverable
+      validations:
+          required: true
+
+    - type: textarea
+      id: non-goals
+      attributes:
+          label: Non-goals
+          description: Identify functionality explicitly excluded from this request.
+          placeholder: |
+              Describe deferred functionality, unrelated components,
+              or other scope boundaries.
+
+    - type: textarea
+      id: requirements
+      attributes:
+          label: Requirements and constraints
+          description: Identify known architectural, functional, or operational constraints.
+          placeholder: |
+              Include applicable platform, shell, dependency,
+              security, or compatibility requirements.
+
+    - type: textarea
+      id: acceptance-criteria
+      attributes:
+          label: Acceptance criteria
+          description: What observable outcomes would demonstrate success?
+          placeholder: |
+              - [ ] Required behaviour is implemented.
+              - [ ] Expected failure conditions are handled.
+              - [ ] Relevant validation is completed.
+      validations:
+          required: true
+
+    - type: textarea
+      id: security
+      attributes:
+          label: Security and operational considerations
+          description: Identify known privilege, system modification, or data preservation concerns.
+          placeholder: |
+              Describe administrative operations, external downloads,
+              filesystem changes, or other security-sensitive behaviour.
+
+    - type: textarea
+      id: dependencies
+      attributes:
+          label: Dependencies and blockers
+          description: Identify related tasks, prerequisites, or unresolved decisions.
+          placeholder: |
+              Include related GitHub Issues, required components,
+              external dependencies, or known blockers.
+
+    - type: textarea
+      id: references
+      attributes:
+          label: Related documentation
+          description: Reference relevant ADRs, component contracts, or implementation plans.
+          placeholder: |
+              - ADR-XXX
+              - CONTRACT-COMPONENT
+              - PLAN-NNNN
+              - Relevant documentation path
+
+    - type: textarea
+      id: additional-context
+      attributes:
+          label: Additional context
+          description: Provide other information relevant to planning this feature.
+
+    - type: markdown
+      attributes:
+          value: |
+              The implementation approach, component requirements,
+              and validation strategy will be established through
+              the Stratum planning workflow.
+
+              Do not include credentials, private configuration,
+              or other sensitive information in this public issue.
