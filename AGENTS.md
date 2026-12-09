@@ -50,6 +50,8 @@ additional context as required by the task.
 | `docs/roadmap.md` | Milestones and release objectives |
 | `docs/contracts/` | Component interfaces and behavioural requirements |
 | `docs/plans/` | Approved implementation plans and progress |
+| `docs/workflows/agentic-development.md` | Operational agent-assisted development workflow |
+| `docs/workflows/prompts.md` | Reusable agent task prompts |
 
 Some documentation or components may not yet exist during early
 project development.

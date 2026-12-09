@@ -179,15 +179,37 @@ Development conventions include:
 
 ## Documentation
 
-Additional technical documentation is available in the following
+Additional project documentation is available in the following
 locations:
+
+### Architecture
 
 - [Architecture Overview](docs/architecture.md)
 - [Architecture Decision Records](docs/adr/index.md)
+- [Component Contracts](docs/contracts/index.md)
 
-The Architecture Decision Records document the project's accepted
-architectural decisions, their motivating context, and their
-consequences.
+### Development
+
+- [Development Roadmap](docs/roadmap.md)
+- [Contribution Guidelines](CONTRIBUTING.md)
+- [Development Standards](docs/development-standards.md)
+- [Implementation Plans](docs/plans/index.md)
+- [Testing](docs/testing.md)
+- [Security](docs/security.md)
+
+### Agent-Assisted Development
+
+- [Agent Instructions](AGENTS.md)
+- [Agentic Development Workflow](docs/workflows/agentic-development.md)
+- [Reusable Agent Prompts](docs/workflows/prompts.md)
+
+Architecture Decision Records document significant architectural
+decisions and their consequences.
+
+Component contracts establish required component behaviour.
+
+Implementation plans establish approved task scope, technical
+approach, implementation progress, and validation evidence.
 
 ## Roadmap
 
@@ -216,9 +238,21 @@ consequences.
 
 ## Contributing
 
-Stratum is currently undergoing initial architectural development.
+Stratum is maintained through a structured, agent-assisted
+development workflow.
 
-Contribution guidelines will be established as the project matures.
+Contributors should follow the
+[Contribution Guidelines](CONTRIBUTING.md),
+[Development Standards](docs/development-standards.md),
+and applicable repository instructions.
+
+GitHub Issues are used for task tracking.
+
+Significant implementation work requires an approved
+implementation plan and appropriate validation.
+
+Final implementation acceptance remains the responsibility
+of the human maintainer.
 
 ## License
 
