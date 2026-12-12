@@ -63,6 +63,12 @@ Agent sessions may end before an implementation task is complete. A subsequent a
 - Relevant environmental limitations
 - Recommended next action
 
-## 5. Reusable Prompts
+## 5. Repository-Local Codex Skills
 
-Reusable prompts for the principal agent workflows are maintained in [Agent Prompts](prompts.md).
+Use the [Codex skill catalogue](prompts.md) to select a workflow, supply its context and invoke it in the repository.
+
+### Next skill
+
+When the requested work succeeds and you recommend no further changes, end with one applicable `$stratum-…` invocation and enough known context to use it. State any required human action or validation first. Suggest only. Never invoke a skill or infer approval from a suggestion.
+
+Choose the next unfinished step in §3. Skip completed steps. If there are findings, failed checks, blockers or recommended revisions, report what needs attention instead. If no skill applies, finish with the remaining human action, if any. Keep suggestions outside copyable drafts and omit them when the user requests only the artifact.

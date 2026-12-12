@@ -30,7 +30,7 @@ The repository is the authoritative source of project context. Before undertakin
 | `docs/contracts/` | Component interfaces and behavioural requirements |
 | `docs/plans/` | Approved implementation plans and progress |
 | `docs/workflows/agentic-development.md` | Operational agent-assisted development workflow |
-| `docs/workflows/prompts.md` | Reusable agent task prompts |
+| `docs/workflows/prompts.md` | Repository-local Codex skill catalogue |
 
 ### Resolving Conflicts
 

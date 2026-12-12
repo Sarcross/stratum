@@ -93,7 +93,7 @@ Additional project documentation is available in the following locations:
 
 - [Agent Instructions](AGENTS.md)
 - [Agentic Development Workflow](docs/workflows/agentic-development.md)
-- [Reusable Agent Prompts](docs/workflows/prompts.md)
+- [Codex Skill Catalogue](docs/workflows/prompts.md)
 
 ## Contributing
 
