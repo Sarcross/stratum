@@ -51,7 +51,7 @@ New plans should follow the template while adapting the level of detail to the c
 
 | ID | Title | Issue | Milestone | Status |
 |---|---|---|---|---|
-| - | No implementation plans registered | - | - | - |
+| [PLAN-0001](0001-repository-local-codex-skills.md) | Migrate reusable prompts to repository-local Codex skills | — | — | Accepted |
 
 Update this register when plans are created or their status changes.
 
