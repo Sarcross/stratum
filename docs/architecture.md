@@ -812,7 +812,7 @@ The v0.1.0 implementation is intended to validate:
 - Latest release retrieval.
 - Archive validation and extraction.
 - Provisioning entry-point execution.
-- Initial terminal interface.
+- Whiptail welcome dialog only.
 - Cleanup and exit status propagation.
 - Safe re-execution.
 

@@ -1,0 +1,204 @@
+# Stratum Testing
+
+## 1. Purpose
+
+This document establishes the testing strategy, validation requirements, and acceptance expectations for Stratum. The framework performs system provisioning operations that may require administrative privileges. Validation must therefore account for both functional correctness and safe execution.
+
+## 2. Testing Philosophy
+
+Stratum develops implementation and tests together. Tests should verify meaningful behaviour rather than exist solely to increase coverage statistics.
+
+Testing should:
+
+- Verify documented behaviour
+- Identify regressions
+- Validate architectural constraints
+- Exercise representative failure conditions
+- Support safe re-execution
+- Verify security-sensitive boundaries
+- Provide observable implementation evidence
+- Minimize unnecessary modification of development systems
+
+## 5. Validation Levels
+
+Stratum distinguishes between the following validation levels. Passing one validation level does not imply that all other validation levels have been satisfied.
+
+| Level | Purpose |
+|---|---|
+| Syntax validation | Detect invalid shell syntax |
+| Static analysis | Detect common shell implementation defects |
+| Formatting validation | Verify consistent source formatting |
+| Unit testing | Validate isolated implementation behaviour |
+| Integration testing | Validate behaviour against real system components |
+| End-to-end testing | Validate the complete execution lifecycle |
+| Independent review | Evaluate correctness, architecture, and security |
+| Human acceptance | Establish final task approval |
+
+## 6. Syntax Validation
+
+### 6.1 POSIX Bootstrapper
+
+The standalone bootstrapper must be validated using a POSIX-compatible shell. Syntax validation should detect invalid shell constructs before execution. Syntax validation alone does not establish complete POSIX compatibility or functional correctness.
+
+Example:
+
+    sh -n bootstrap.sh
+
+
+### 6.2 Bash Framework
+
+Bash components must be validated using Bash.
+
+Example:
+
+    bash -n setup.sh
+
+## 7. Unit Testing
+
+Unit tests should validate isolated behaviour with minimal external dependencies. Unit tests should avoid actual administrative operations. Bats is the proposed shell testing framework. The bootstrapper's production runtime must not depend on the unit testing framework.
+
+Suitable unit testing targets include:
+
+- Input validation.
+- Platform identification logic.
+- Configuration parsing.
+- Path resolution.
+- Exit-status handling.
+- Command argument construction.
+- Dependency selection.
+- Error handling.
+- Temporary resource management.
+- Module selection logic.
+
+## 8. Integration Testing
+
+Identify the target before running integration tests. Never provision the WSL development environment. Follow the [security requirements](security.md) for tests that perform actual provisioning in a disposable VM.
+
+Integration tests should account for:
+
+- Initial platform state
+- Installed dependencies
+- User authorization
+- Network availability
+- Package repository availability
+- Release artifact availability
+- Terminal capabilities
+- Expected system modifications
+
+## 9. Bootstrapper Validation
+
+Bootstrapper testing should validate the complete bootstrap
+execution lifecycle.
+
+- Platform Validation
+- Dependency Management
+- Authorization Lifecycle
+- Release Acquisition
+- Archive Handling
+- Framework Execution
+- Cleanup
+
+## 10. Provisioning Module Validation
+
+Each provisioning module should have validation appropriate
+to its responsibilities.
+
+Module testing should consider:
+
+- Required dependencies
+- Supported platforms
+- Successful installation
+- Existing installation
+- Partial installation
+- Invalid configuration
+- External command failure
+- Existing user configuration
+- Repeated execution
+- Post-installation verification
+
+Module-specific acceptance criteria should be established in
+the applicable component contract and implementation plan.
+
+## 11. Safe Re-Execution Testing
+
+Safe re-execution is an accepted architectural requirement. Testing should include repeated execution against previously modified environments. Strictly identical resulting system state is not required. External package versions and release contents may change between executions.
+
+Verify where applicable that:
+
+- Existing packages remain usable
+- Existing directories are reused safely
+- Managed configuration is not duplicated
+- User configuration is preserved
+- Partial failures can be retried
+- Existing installations are not unintentionally corrupted
+- Unselected components are not automatically removed
+- Temporary resources are managed correctly
+
+
+## 12. Failure Testing
+
+Testing must account for representative failure conditions. Do not restrict validation to successful execution paths.
+
+## 13. Interactive Interface Testing
+
+Whiptail interface testing should account for:
+
+- Successful confirmation
+- User cancellation
+- Escape or unsuccessful dialog outcomes
+- Empty component selection
+- Default selections
+- Invalid input
+- Terminal availability
+- Relevant terminal dimensions
+- Accurate progress reporting
+
+User cancellation must not be interpreted as authorization to continue provisioning. Automated tests may simulate dialog outcomes through controlled test doubles. Manual integration testing should validate the actual terminal experience.
+
+## 14. Security Validation
+
+Relevant requirements are documented in [Security](security.md).
+
+## 15. Test Organization
+
+The intended test organization is:
+
+    tests/
+    ├── unit/
+    ├── integration/
+    └── fixtures/
+
+Directories should be introduced as their associated functionality is implemented. Tests should be organized according to component responsibility and validation purpose. Test names should describe the behaviour being verified. Fixtures should contain only the data required for the associated tests. Do not commit generated test output or sensitive system data.
+
+## 16. Automated Validation
+
+GitHub Actions will provide automated repository validation as the project matures. Automated validation should execute relevant non-destructive checks for repository changes. Automated validation should not publish releases or modify external systems without an explicitly authorized workflow.
+
+Potential checks include:
+
+- Shell syntax validation
+- ShellCheck
+- Formatting validation
+- Unit tests
+- Release packaging validation
+
+## 17. Validation Evidence
+
+Validation results must reflect actual execution.
+
+Implementation reports should identify:
+
+- Validation command or procedure
+- Observed outcome
+- Failed checks
+- Skipped checks
+
+Use clear result classifications.
+
+| Result | Meaning |
+|---|---|
+| Passed | Executed successfully |
+| Failed | Executed and produced an unsuccessful result |
+| Not Run | Required or relevant validation was not executed |
+| Blocked | Validation could not execute because of an identified blocker |
+| Not Applicable | Validation is not relevant to the assigned task |

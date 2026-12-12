@@ -73,5 +73,6 @@ do not require or support APT-Fast.
 - Download acceleration does not improve every package management
   operation.
 
-APT-Fast installation sources and concurrency defaults will be
-determined during implementation.
+Select and approve the APT-Fast installation source and verification
+method during bootstrapper planning. Concurrency defaults may be
+tuned during implementation and performance validation.
