@@ -33,7 +33,7 @@ associated parameters.
 The configuration model will remain independent of the mechanism
 used to populate it.
 
-The initial implementation will support:
+The first implementation of component selection will support:
 
 - Interactive component selection.
 - Default component selections.
@@ -75,6 +75,6 @@ and validated rather than executed as arbitrary shell code.
 - Interactive execution requires a suitable terminal.
 - Unattended execution is not supported by the initial implementation.
 
-The initial release will prioritize interactive selection while
-preserving architectural compatibility with future configuration
-and automation capabilities.
+The [release roadmap](../roadmap.md) schedules the first implementation
+of interactive selection for v0.2.0. The v0.1.0 proof of architecture
+provides only a welcome dialog.

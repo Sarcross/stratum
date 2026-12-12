@@ -352,8 +352,7 @@ In particular:
 
 - Do not commit credentials or sensitive information.
 - Do not execute privileged commands without authorization.
-- Do not perform real provisioning against the development host
-  without authorization.
+- Do not perform real provisioning against the development host.
 - Do not bypass package authentication or transport security.
 - Preserve existing user configuration and data.
 - Report security concerns explicitly.

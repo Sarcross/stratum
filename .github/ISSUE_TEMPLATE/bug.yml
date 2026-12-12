@@ -171,8 +171,8 @@ body:
           label: Regression status
           description: Did this behaviour previously work?
           options:
-              - Yes
-              - No
+              - "Yes"
+              - "No"
               - Unknown
       validations:
           required: true

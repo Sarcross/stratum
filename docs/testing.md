@@ -72,7 +72,7 @@ Suitable unit testing targets include:
 
 ## 8. Integration Testing
 
-The target environment must be identified before executing integration tests. Do not execute actual provisioning against the WSL development environment without explicit authorization.
+Identify the target before running integration tests. Never provision the WSL development environment. Follow the [security requirements](security.md) for tests that perform actual provisioning in a disposable VM.
 
 Integration tests should account for:
 

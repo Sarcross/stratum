@@ -200,6 +200,10 @@ Record significant deviations from the proposed approach.
 Do not use this section to authorize architectural changes
 or material scope expansion.
 
+### Review Findings
+
+When applicable, record each finding, its severity, and its resolution or current status.
+
 ## 14. Validation Evidence
 
 Record actual validation outcomes.

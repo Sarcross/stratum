@@ -134,7 +134,7 @@ It must not be treated as a disposable provisioning target.
 
 ### 5.2 Integration Testing Environment
 
-Actual provisioning should be validated in an explicitly designated disposable Debin-based Linux virtual machine. A system must not be assumed disposable solely because it is virtualized.
+Tests that perform actual provisioning require explicit human authorization and an explicitly designated disposable Debian-based Linux virtual machine. A system must not be assumed disposable solely because it is virtualized.
 
 ### 5.3 Agent Authorization
 
@@ -142,19 +142,17 @@ Agents may implement privileged operations within an approved development task.
 
 Implementing privileged code does not authorize executing it.
 
-Agents can not:
+Agents must obtain explicit human authorization before they:
 
-- Executes sudo or equivalent privilege escalation
-- Installs or removes system packages
-- Modifies system-wide configuration
-- Starts, stops, or enables system services
-- Executes actual provisioning
-- Modifies WSL configuration
-- Modifies Windows host configuration
-- Performs destructive filesystem operations outside approve
-  repository or isolated test resources
-- Writes to external services
-- Accesses credentials not required by the approved task
+- Use sudo or equivalent privilege escalation
+- Install or remove system packages
+- Modify system-wide, WSL, or Windows host configuration
+- Start, stop, or enable system services
+- Execute actual provisioning
+- Perform destructive filesystem operations outside approved repository or isolated test resources
+- Write to external services
+
+Agents must never provision the development environment or access credentials unrelated to the approved task.
 
 ## 6. Release Distribution Security
 
@@ -210,7 +208,7 @@ External executable downloads should use identifiable sources and appropriate in
 
 APT-Fast installation must preserve the native APT package authentication model.
 
-Installation sources and verification requirements for external bootstrap dependencies must be established before implementation.
+Record the installation source, verification method, and approval for each external bootstrap dependency, including APT-Fast, in the bootstrapper plan before implementation.
 
 The latest-only policy for Stratum release retrieval does not automatically authorize retrieving arbitrary latest versions of external executable dependencies.
 
@@ -266,7 +264,7 @@ Agents must not copy credentials into implementation plans, documentation, tests
 
 If sensitive information is discovered, avoid reproducing it and notify the human maintainer.
 
-Do not access unrelated credential stores or authentication material without authorization.
+Do not access credential stores or authentication material unrelated to the approved task.
 
 ## 12. Logging Security
 

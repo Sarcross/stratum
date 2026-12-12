@@ -57,6 +57,10 @@ Identify documentation created or updated.
 
 Identify non-applicable requirements explicitly.
 
+## Validation and Review
+
+Summarize validation results, independent review outcomes, and outstanding acceptance requirements. Link to the implementation plan for details where applicable.
+
 ## Additional Notes
 
 Provide any remaining information relevant to review, integration, or future maintenance.

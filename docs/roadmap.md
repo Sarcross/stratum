@@ -50,7 +50,7 @@ Milestone completion requires human acceptance. Agents may report observed progr
 |---|---|---|
 | M0 | Architecture and decision records | Complete |
 | M1 | Repository foundation | Complete |
-| M1.1 | Agentic development readiness | In Progress |
+| M1.1 | Agentic development readiness | Complete |
 | M2 | Bootstrapper | Planned |
 | M3 | Shared libraries | Planned |
 | M4 | Provisioning orchestrator | Planned |
@@ -274,8 +274,9 @@ mechanism for the provisioning framework.
 - Applicable shared libraries.
 - Applicable component contracts and implementation plans.
 
-The initial release requires only the minimum orchestration
-functionality necessary to validate the bootstrap lifecycle.
+For v0.1.0, the orchestrator displays only a Whiptail welcome dialog
+to validate the bootstrap lifecycle. Interactive component selection
+under [ADR-007](adr/0007-component-selection.md) begins in v0.2.0.
 
 ### M5 - Functional Provisioning Modules
 
@@ -453,7 +454,7 @@ distribution lifecycle function correctly.
 - Latest release retrieval.
 - Archive validation and extraction.
 - Minimal provisioning entry point.
-- Stratum welcome interface.
+- Whiptail welcome dialog only.
 - Cleanup and exit-status propagation.
 - Relevant automated and integration validation.
 - Safe re-execution validation.
@@ -461,6 +462,7 @@ distribution lifecycle function correctly.
 
 #### Non-Goals
 
+- Interactive component selection.
 - Comprehensive development environment provisioning.
 - Full provisioning module catalog.
 - Predefined environment profiles.
