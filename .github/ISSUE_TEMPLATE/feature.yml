@@ -23,17 +23,6 @@ body:
       validations:
           required: true
 
-    - type: textarea
-      id: context
-      attributes:
-          label: Context and motivation
-          description: Why is this functionality required?
-          placeholder: |
-              Describe the problem, use case, or development requirement
-              motivating this request.
-      validations:
-          required: true
-
     - type: dropdown
       id: component
       attributes:
@@ -63,27 +52,6 @@ body:
           label: Target milestone or release
           description: Identify the relevant milestone or release, if known.
           placeholder: "M2 or v0.1.0"
-
-    - type: textarea
-      id: scope
-      attributes:
-          label: Expected scope
-          description: What functionality should be included?
-          placeholder: |
-              - Required capability
-              - Required behaviour
-              - Expected deliverable
-      validations:
-          required: true
-
-    - type: textarea
-      id: non-goals
-      attributes:
-          label: Non-goals
-          description: Identify functionality explicitly excluded from this request.
-          placeholder: |
-              Describe deferred functionality, unrelated components,
-              or other scope boundaries.
 
     - type: textarea
       id: requirements

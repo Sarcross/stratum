@@ -2,43 +2,9 @@
 
 ## 1. Purpose
 
-This document establishes the development direction, milestones,
-release objectives, and implementation priorities for Stratum.
+This document establishes the development direction, milestones, release objectives, and implementation priorities for Stratum. The roadmap describes the intended progression of the project rather than a fixed delivery schedule. GitHub Issues constitute the authoritative task backlog. Repository implementation plans provide detailed technical context for approved development tasks.
 
-The roadmap describes the intended progression of the project
-rather than a fixed delivery schedule.
-
-GitHub Issues constitute the authoritative task backlog.
-
-Repository implementation plans provide detailed technical context
-for approved development tasks.
-
-This document must not become a duplicate issue tracker.
-
-## 2. Project Direction
-
-Stratum is intended to become a modular development environment
-provisioning framework for Debian-based Linux systems.
-
-The project will progress incrementally from foundational
-infrastructure to functional development environment provisioning.
-
-Development should prioritize:
-
-- Architectural consistency.
-- Maintainability.
-- Minimal bootstrap requirements.
-- Safe system modification.
-- Safe re-execution.
-- Testability.
-- Clear component responsibilities.
-- Reliable release distribution.
-- Agent-assisted development continuity.
-
-Additional functionality should be introduced when supported by
-established requirements rather than speculative future use cases.
-
-## 3. Authoritative Project Context
+## 2. Authoritative Project Context
 
 The roadmap must be interpreted alongside the following documents:
 
@@ -55,10 +21,7 @@ The roadmap must be interpreted alongside the following documents:
 
 Accepted architectural decisions remain authoritative.
 
-The roadmap does not independently authorize architectural changes,
-implementation scope expansion, or privileged execution.
-
-## 4. Milestone Status Definitions
+## 3. Milestone Status Definitions
 
 | Status | Meaning |
 |---|---|
@@ -71,25 +34,15 @@ implementation scope expansion, or privileged execution.
 | Deferred | Intentionally postponed |
 | Cancelled | No longer intended for implementation |
 
-Milestone completion requires human acceptance.
+Milestone completion requires human acceptance. Agents may report observed progress and recommend status changes but must not independently declare final milestone acceptance.
 
-Agents may report observed progress and recommend status changes
-but must not independently declare final milestone acceptance.
+## 4. Current Project Status
 
-## 5. Current Project Status
-
-The current development target is v0.1.0.
-
-The initial architectural decisions have been established.
-
-The repository foundation and development governance documentation
-have been created.
-
-Agentic development readiness is being established before
-executable framework implementation begins.
-
-No executable provisioning functionality has been validated
-or released.
+- The current development target is v0.1.0
+- The initial architectural decisions have been established
+- The repository foundation and development governance documentation have been created
+- Agentic development readiness is being established before executable frameworkimplementation begins.
+- No executable provisioning functionality has been validated or released
 
 ## 6. Milestone Register
 
@@ -106,13 +59,7 @@ or released.
 | M7 | Release automation | Planned |
 | M8 | Platform compatibility validation | Planned |
 
-Milestone identifiers are stable references.
-
-Milestones may be developed incrementally or in parallel where
-their dependencies permit.
-
-Testing is performed throughout implementation rather than
-deferred exclusively to M6.
+Milestone identifiers are stable references. Milestones may be developed incrementally or in parallel where their dependencies permit. Testing is performed throughout implementation rather than deferred exclusively to M6.
 
 ## 7. Milestone Definitions
 
@@ -592,9 +539,6 @@ Implementation should generally prioritize:
 5. Automation and convenience improvements.
 6. Expanded compatibility.
 
-This ordering is guidance rather than authorization to
-implement unapproved functionality.
-
 ## 10. Roadmap Maintenance
 
 The roadmap should be updated when:
@@ -604,15 +548,6 @@ The roadmap should be updated when:
 - Material dependencies are identified.
 - Project priorities change.
 - Architectural decisions affect planned functionality.
-
-Individual task progress belongs in GitHub Issues and the
-associated implementation plans.
-
-Agents may update factual roadmap information within approved
-scope.
-
-Changes to project direction, release commitments, or milestone
-acceptance require human approval.
 
 ## 11. Development Handoff
 
