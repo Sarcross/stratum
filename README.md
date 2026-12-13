@@ -68,7 +68,33 @@ The standalone bootstrapper will retrieve the latest published release automatic
 
 ## Installation
 
-Installation instructions will be provided once the initial bootstrap implementation and release distribution mechanism have been validated.
+A development version of [bootstrap.sh](bootstrap.sh) is available for M2
+testing. Live provisioning and release distribution remain unvalidated.
+Do not run it on the WSL development host. See the
+[disposable Lubuntu procedure](tests/integration/bootstrap.md).
+
+On an authorized disposable target, a standard user with a terminal and
+sudo access can run `sh /path/to/bootstrap.sh` without arguments or a checkout.
+The script checks Debian or Ubuntu identity and release metadata, requires
+native APT, dpkg and common GNU utilities, and rejects direct root execution.
+Other distribution identifiers are currently unsupported.
+
+Bootstrap can update package indexes, install dependencies including
+Whiptail and leave persistent changes even if a later step fails. It installs
+a [pinned APT-Fast executable](docs/plans/0002-bootstrapper.md#92-external-dependencies)
+at `/usr/local/bin/apt-fast`, with `/etc/apt-fast.conf` and a private
+`/var/cache/apt-fast-stratum/` directory. Updates require explicit review.
+Existing third-party repositories, unrecognized configurations, conflicting
+binaries and interrupted package operations can prevent startup. Inspect
+the reported stage and resolve conflicts manually before retrying. Preserve
+existing user files and never remove active package manager locks.
+
+The latest GitHub release is checked over HTTPS and inspected structurally.
+These checks do not independently authenticate the publisher. A missing
+or invalid release stops provisioning. The framework runs as the invoking
+user and its exit status is preserved. Check stderr for separate cleanup
+warnings. Temporary authorization refresh ends with the run. Host sudo
+policy determines how long cached credentials remain valid.
 
 ## Documentation
 

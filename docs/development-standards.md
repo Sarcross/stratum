@@ -131,7 +131,7 @@ Complex operations should be decomposed when doing so improves readability, test
 
 ### 6.1 Function Arguments
 
-Use positional arguments for function inputs where appropriate. Assign meaningful names to arguments when this improves clarity. Validate required arguments before using them. Document functions with non-obvious argument contracts.
+Use positional arguments for function inputs where appropriate. Assign meaningful names to arguments when this improves clarity. Validate required arguments before using them. Document function arguments as described in §15.
 
 ### 6.2 Function Outputs
 
@@ -267,6 +267,17 @@ Log levels are:
 Logging should communicate meaningful execution events. Use consistent terminology and formatting. Logs should provide sufficient context to identify the relevant component and operation.
 
 ## 15. Comments and Documentation
+
+Write shell code for readers with intermediate shell scripting experience.
+Introduce every function, including test helpers, with a short comment
+describing its purpose. Explain positional arguments, output, exit status,
+shared state and side effects when they matter to the caller. Keep any
+ShellCheck directive between the comment and the function definition.
+
+Explain why unfamiliar constructs are needed, especially signal traps,
+file descriptors, permission checks and parsing of command output. Prefer
+named steps and explicit failure checks when a long command chain would
+obscure the order of operations.
 
 Keep comments consistent with actual implementation. Update affected documentation when implementation changes documented behaviour. Do not leave misleading descriptions of unimplemented functionality.
 

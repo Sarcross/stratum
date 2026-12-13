@@ -7,7 +7,7 @@
 | Contract Identifier | CONTRACT-BOOTSTRAP |
 | Component | Standalone bootstrapper (`bootstrap.sh`) |
 | Status | Accepted |
-| Implementation Status | Not Implemented |
+| Implementation Status | In Progress |
 | Issue | [#3](https://github.com/Sarcross/stratum/issues/3) |
 | Milestone and release | M2, v0.1.0 |
 | Created | 2026-12-12 |
@@ -273,7 +273,7 @@ can prevent cleanup.
 
 | Plan | Scope | Status |
 |---|---|---|
-| — | No associated implementation plan | — |
+| [PLAN-0002](../plans/0002-bootstrapper.md) | M2 bootstrapper | In Progress |
 
 Planning must settle external source verification, package detection,
 refresh timing, concurrency defaults and validation techniques within the

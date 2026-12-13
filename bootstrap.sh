@@ -1,0 +1,691 @@
+#!/bin/sh
+# Standalone Stratum bootstrapper. Keep the production entry point self-contained.
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+unset CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR
+unset CDPATH ENV BASH_ENV TAR_OPTIONS GZIP APT_CONFIG DPKG_ROOT DPKG_ADMINDIR
+readonly RELEASE_URL=https://github.com/Sarcross/stratum/releases/latest/download/stratum.tar.gz
+readonly FAST_URL=https://raw.githubusercontent.com/ilikenwf/apt-fast/1f55b476b568f8589df8c040c2c1afd4a2384c4f/apt-fast
+readonly FAST_DIGEST=4df71b8bba3d2553e3450833f6626560d5c5022e5866a6816b53f131c99904b2
+readonly FAST_BINARY=/usr/local/bin/apt-fast
+readonly FAST_CONFIG=/etc/apt-fast.conf
+readonly FAST_CACHE=/var/cache/apt-fast-stratum
+readonly REFRESH_INTERVAL=60
+
+# State shared by the coordinator and its signal and exit handlers.
+# Functions written as name() ( ... ) run in a subshell so their variables
+# and traps stay private. Functions using braces share the caller's state.
+workspace=
+workspace_identity=
+helper=
+framework=
+interrupted=
+stage=preflight
+indexes_ready=no
+
+# Write a diagnostic for the current stage without changing standard output.
+report() {
+    printf 'bootstrap (%s): %s\n' "$stage" "$*" >&2
+}
+
+# Remember the pre-launch exit status ($2). Once setup.sh is running,
+# forward the signal ($1) and let the framework decide its own exit status.
+# shellcheck disable=SC2329
+stop_requested() {
+    interrupted=$2
+    if [ -n "$framework" ]; then
+        kill -s "$1" "$framework" 2>/dev/null || :
+    fi
+}
+
+# Stop the refresh process and remove only the workspace we created.
+# Save the exit status first so cleanup errors cannot mask the original result.
+# shellcheck disable=SC2329
+cleanup() {
+    result=$?
+    trap - 0
+    trap '' HUP INT TERM
+    stage=cleanup
+    if [ -n "$helper" ]; then
+        kill -TERM "$helper" 2>/dev/null || :
+        wait "$helper" 2>/dev/null || :
+    fi
+    if [ -n "$workspace" ]; then
+        if [ -n "$workspace_identity" ] && [ ! -L "$workspace" ] &&
+            [ "$(stat -c '%d:%i:%u' -- "$workspace")" = "$workspace_identity" ]; then
+            rm -rf -- "$workspace" || report "Could not remove $workspace"
+        else
+            report "Workspace identity changed. Check $workspace manually."
+        fi
+    fi
+    exit "$result"
+}
+
+# End the refresh helper promptly even when it is waiting for its timer.
+# shellcheck disable=SC2329
+stop_refresh_timer() {
+    if [ -n "$sleeper" ]; then
+        kill "$sleeper" 2>/dev/null || :
+        wait "$sleeper" 2>/dev/null || :
+    fi
+    exit 0
+}
+
+# Run in the background. A failed non-interactive refresh leaves a marker
+# for the parent and warns the user even while the framework is running.
+refresh_authorization() {
+    sleeper=
+    trap stop_refresh_timer TERM HUP
+    while :; do
+        sleep "$REFRESH_INTERVAL" &
+        sleeper=$!
+        wait "$sleeper" || break
+        sudo -n -v || break
+        sleeper=
+    done
+    : >"$workspace/expired"
+    report "Authorization refresh failed. Further administrative operations may require authentication."
+    exit 1
+}
+
+# Check the helper and the sudo timestamp before starting dependent work.
+# A signal may arrive during sudo, so check for interruption again afterward.
+authorized() {
+    [ -z "$interrupted" ] || return 1
+    if [ -f "$workspace/expired" ] || ! kill -0 "$helper" 2>/dev/null || ! sudo -n -v; then
+        report "Cannot maintain sudo authorization"
+        return 1
+    fi
+    [ -z "$interrupted" ]
+}
+
+# Run one command and its arguments under sudo with the caller's file mask.
+# The script's stricter mask is reserved for private bootstrap files.
+administrative() {
+    authorized || return 1
+    (
+        umask "$original_mask"
+        sudo -n "$@"
+    )
+}
+
+# Set the repository origin and release codename used to check APT policy.
+detect_distribution() {
+    # Read identifiers as data, never as shell commands.
+    distribution=$(sed -n 's/^ID="*\([a-z0-9-]*\)"*$/\1/p' /etc/os-release) || return 1
+    codename=$(sed -n 's/^VERSION_CODENAME="*\([a-z0-9-]*\)"*$/\1/p' /etc/os-release) || return 1
+    case "$distribution" in
+    ubuntu) origin=Ubuntu ;;
+    debian) origin=Debian ;;
+    *)
+        report "Unverified distribution: $distribution"
+        return 1
+        ;;
+    esac
+    case "$codename" in '' | *[!a-z0-9-]*)
+        report "Unknown distribution release"
+        return 1
+        ;;
+    esac
+}
+
+# Validate the original arguments and user before requesting privileges.
+# Record the workspace device, inode and owner for the exit handler.
+preflight() {
+    [ "$#" -eq 0 ] || {
+        report "Usage: bootstrap.sh (no arguments)"
+        return 1
+    }
+    [ -t 0 ] && [ -t 1 ] || {
+        report "Interactive terminal required"
+        return 1
+    }
+    for tool in sudo apt-get apt-cache apt-config dpkg dpkg-query \
+        id mktemp stat sha256sum grep sed sort uniq cmp mv cut tr \
+        env ln rm chmod mkdir sleep tee; do
+        command -v "$tool" >/dev/null || {
+            report "Missing startup tool: $tool"
+            return 1
+        }
+    done
+    user_id=$(id -u) && [ "$user_id" -gt 0 ] || {
+        report "Run as a standard user"
+        return 1
+    }
+    detect_distribution || return 1
+    workspace=$(mktemp -d /tmp/stratum.XXXXXXXXXX) || return 1
+    workspace_identity=$(stat -c '%d:%i:%u' -- "$workspace") || return 1
+    [ "$(stat -c '%a:%u' -- "$workspace")" = "700:$user_id" ] || return 1
+    [ -w "$workspace" ]
+}
+
+# Fetch URL $1 into file $2. Only publish a complete, nonempty HTTP 200
+# response. The first curl option disables the caller's curl configuration.
+download() {
+    authorized || return 1
+    url=$1
+    destination=$2
+    response=$(curl -q --fail --silent --show-error \
+        --location --max-redirs 5 \
+        --cacert /etc/ssl/certs/ca-certificates.crt \
+        --proto '=https' --proto-redir '=https' \
+        --connect-timeout 20 --max-time 300 \
+        --output "$destination.part" --write-out '%{http_code}' "$url") || return 1
+    [ "$response" = 200 ] || return 1
+    [ -s "$destination.part" ] || return 1
+    mv -- "$destination.part" "$destination"
+}
+
+# Return success for a fully installed package, including a package on hold.
+installed() {
+    case "$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null)" in
+    'install ok installed' | 'hold ok installed') return 0 ;;
+    *) return 1 ;;
+    esac
+}
+
+# Search file $1 for pattern $2 and report diagnostic $3 on a match.
+# Only grep status 1 means the file was readable and contained no match.
+reject_unsafe_setting() {
+    if grep -Eiq "$2" "$1"; then
+        report "$3"
+        return 1
+    else
+        [ "$?" -eq 1 ]
+    fi
+}
+
+# Require the standard APT source locations and reject trust overrides.
+check_sources() {
+    source_paths=$(apt-config shell list Dir::Etc::sourcelist/f parts Dir::Etc::sourceparts/d) || return 1
+    [ "$source_paths" = "list='/etc/apt/sources.list'
+parts='/etc/apt/sources.list.d/'" ] || {
+        report "Unsupported APT source paths"
+        return 1
+    }
+    if [ -d /etc/apt/sources.list.d ]; then
+        [ -r /etc/apt/sources.list.d ] && [ -x /etc/apt/sources.list.d ] || return 1
+    fi
+    apt-config dump >"$workspace/options" || return 1
+    unsafe_options='(AllowUnauthenticated|AllowInsecureRepositories|AllowDowngradeToInsecureRepositories|AllowWeakRepositories)'
+    enabled_option='.*"(true|yes|1)"'
+    reject_unsafe_setting "$workspace/options" "$unsafe_options$enabled_option" "Insecure APT settings" || return 1
+
+    unsafe_sources='(trusted|allow-insecure|allow-weak|allow-downgrade-to-insecure)'
+    enabled_source='[[:space:]]*[:=][[:space:]]*(yes|true|1)'
+    for source_file in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+        [ -e "$source_file" ] || continue
+        [ -r "$source_file" ] || return 1
+        reject_unsafe_setting "$source_file" "$unsafe_sources$enabled_source" \
+            "Unsafe repository override in $source_file" || return 1
+    done
+}
+
+# Match the comma-separated fields of one release against the detected host.
+release_matches_host() {
+    case ",$1," in
+    *",o=$origin,"*) ;;
+    *)
+        report "Unexpected repository origin"
+        return 1
+        ;;
+    esac
+    case ",$1," in
+    *",n=$codename,"* | *",n=$codename-security,"* | *",n=$codename-updates,"*) return 0 ;;
+    *)
+        report "Unexpected repository suite"
+        return 1
+        ;;
+    esac
+}
+
+# Refresh once per run. Save the approved indexes for per-package checks.
+refresh_indexes() {
+    [ "$indexes_ready" = no ] || return 0
+    check_sources || return 1
+    administrative apt-get --error-on=any update || return 1
+    LC_ALL=C apt-cache policy >"$workspace/policy" || return 1
+    # Bind each package index to its own release record. The dpkg status
+    # database is local state, never a source for new packages.
+    : >"$workspace/indexes" || return 1
+    index_record=
+    while read -r keyword fields; do
+        case "$keyword" in
+        [0-9]* | -[0-9]*)
+            [ -z "$index_record" ] || return 1
+            case "$fields" in
+            /var/lib/dpkg/status) continue ;;
+            http://*" Packages" | https://*" Packages") index_record=$fields ;;
+            *) return 1 ;;
+            esac
+            ;;
+        release)
+            if [ "$fields" = a=now ] && [ -z "$index_record" ]; then continue; fi
+            [ -n "$index_record" ] || return 1
+            release_matches_host "$fields" || return 1
+            printf '%s\n' "$index_record" >>"$workspace/indexes" || return 1
+            index_record=
+            ;;
+        esac
+    done <"$workspace/policy"
+    [ -z "$index_record" ] && [ -s "$workspace/indexes" ] || return 1
+    indexes_ready=yes
+}
+
+# Confirm that package $1 has candidate version $2 and that each source
+# for that version appears in the verified index list.
+check_candidate() (
+    LC_ALL=C apt-cache policy "$1" >"$workspace/candidate" || exit 1
+    candidate=
+    selected=no
+    matched=no
+    while read -r field rest; do
+        case "$field" in
+        Candidate:)
+            candidate=$rest
+            [ "$candidate" = "$2" ] || exit 1
+            ;;
+        *)
+            # A version heading is followed by one or more source lines.
+            case "$rest" in
+            *" Packages")
+                if [ "$selected" = yes ]; then
+                    grep -Fxq -- "$rest" "$workspace/indexes" || exit 1
+                    matched=yes
+                fi
+                ;;
+            *)
+                if [ "$field" = "$candidate" ]; then
+                    selected=yes
+                else
+                    selected=no
+                fi
+                ;;
+            esac
+            ;;
+        esac
+    done <"$workspace/candidate"
+    [ "$matched" = yes ]
+)
+
+# Check every simulated installation, including dependencies, then verify
+# that the transaction accounts for every requested package in "$@".
+check_transaction() {
+    : >"$workspace/verified" || return 1
+    while read -r action dependency version details; do
+        [ "$action" = Inst ] || continue
+        # An Inst line starts with "Inst package (version ...".
+        case "$version" in
+        "("[0-9]*) ;;
+        *) return 1 ;;
+        esac
+        check_candidate "$dependency" "${version#(}" || {
+            report "Cannot verify $dependency in $details"
+            return 1
+        }
+        printf '%s\n' "${dependency%%:*}" >>"$workspace/verified" || return 1
+    done <"$workspace/transaction"
+    for requested; do
+        grep -Fxq "$requested" "$workspace/verified" || return 1
+    done
+}
+
+# Install the missing packages after checking a native APT simulation.
+# The first argument selects apt-get or the verified APT-Fast executable.
+install_missing() {
+    manager=$1
+    shift
+    # The loop visits the original arguments once. Remove each package
+    # from the front and append it to the back only if it needs installation.
+    for package; do
+        shift
+        if ! installed "$package"; then
+            set -- "$@" "$package"
+        fi
+    done
+    [ "$#" -gt 0 ] || return 0
+    refresh_indexes || return 1
+    LC_ALL=C apt-get -s --no-install-recommends --no-remove install "$@" >"$workspace/transaction" || return 1
+    grep -Eq '^0 upgraded, [0-9]+ newly installed, 0 to remove,' "$workspace/transaction" ||
+        {
+            report "Cannot rule out removals or upgrades"
+            return 1
+        }
+    check_transaction "$@" || return 1
+    if [ "$manager" = apt-get ]; then
+        administrative apt-get --no-install-recommends --no-remove install "$@" || return 1
+    else
+        verify_fast && administrative env -i PATH="$PATH" HOME=/root TERM="${TERM:-dumb}" \
+            "$FAST_BINARY" --no-install-recommends --no-remove install "$@" || return 1
+    fi
+    for package; do
+        installed "$package" || return 1
+    done
+}
+
+# Establish the tools needed by APT-Fast, release handling and setup.sh.
+prepare_packages() {
+    install_missing apt-get bash curl ca-certificates tar gzip \
+        aria2 util-linux findutils grep sed ncurses-bin || return 1
+    for tool in bash curl tar gzip aria2c flock find tput; do
+        command -v "$tool" >/dev/null || {
+            report "Unavailable: $tool"
+            return 1
+        }
+    done
+    protected_path /etc/ssl/certs/ca-certificates.crt || return 1
+    [ -s /etc/ssl/certs/ca-certificates.crt ] || return 1
+    LC_ALL=C aria2c --version >"$workspace/aria" || return 1
+    grep -q 'sha-256' "$workspace/aria"
+}
+
+# Walk absolute path $1 up to the root. Each component must be owned by
+# root and must not be a symbolic link or writable by group or others.
+protected_path() (
+    path=$1
+    while [ -n "$path" ]; do
+        [ ! -L "$path" ] || exit 1
+        mode=$(stat -c '%u:%a' -- "$path") || exit 1
+        # stat prints owner:mode. Octal digits 0, 1, 4 and 5 exclude write.
+        case "$mode" in
+        0:[0-7][0145][0145]) ;;
+        *) exit 1 ;;
+        esac
+        path=${path%/*}
+    done
+)
+
+# Compare the SHA-256 of file $1 with the expected hexadecimal digest $2.
+matches_digest() {
+    digest=$(sha256sum <"$1") && [ "${digest%% *}" = "$2" ]
+}
+
+# Check the APT-Fast configuration in $1 without executing it. Require
+# exactly one assignment for every allowed key before privileged use.
+validate_configuration() (
+    # Require literal assignments, including explicit safe cache locations.
+    # Reject NUL bytes before feeding text to a shell read loop.
+    tr -d '\000' <"$1" >"$workspace/text" && cmp -s "$1" "$workspace/text" || exit 1
+    # Pad names with spaces so the membership checks match whole keys.
+    keys=' '
+    while IFS= read -r assignment || [ -n "$assignment" ]; do
+        case "$assignment" in
+        '' | '#'*) continue ;;
+        _APTMGR=apt-get | LCK_FILE="$FAST_CACHE/lock" | DLLIST="$FAST_CACHE/list" | DLDIR="$FAST_CACHE/downloads") ;;
+        _MAXNUM=[2-5] | _MAXCONPERSRV=[1-4] | _SPLITCON=[1-4]) ;;
+        *) exit 1 ;;
+        esac
+        key=${assignment%%=*}
+        case "$keys" in *" $key "*) exit 1 ;; esac
+        keys="$keys$key "
+    done <"$1"
+    for key in _APTMGR LCK_FILE DLLIST DLDIR _MAXNUM _MAXCONPERSRV _SPLITCON; do
+        case "$keys" in *" $key "*) ;; *) exit 1 ;; esac
+    done
+)
+
+# Stage file $1 next to destination $2, verify the staged digest against
+# $3, then set mode $4. A hard link fails if the destination already exists.
+# The subshell's exit trap removes the staging name on either outcome.
+publish_file() (
+    source_file=$1
+    destination=$2
+    expected_digest=$3
+    file_mode=$4
+    staged=$(administrative mktemp "${destination}.XXXXXXXXXX") || exit 1
+    trap 'sudo -n rm -f -- "$staged" || report "Check staging file $staged"' 0
+    trap 'exit 1' HUP INT TERM
+    administrative tee "$staged" <"$source_file" >/dev/null || exit 1
+    staged_hash=$(administrative sha256sum "$staged") || exit 1
+    [ "${staged_hash%% *}" = "$expected_digest" ] || exit 1
+    administrative chmod "$file_mode" "$staged" || exit 1
+    administrative ln -T -- "$staged" "$destination"
+)
+
+# APT-Fast can read configuration that the invoking user cannot see.
+# Require searchable parent directories before ruling out shadow files.
+check_alternate_paths() {
+    for alternate in /usr/local/etc/apt-fast.conf /usr/bin/apt-fast \
+        /usr/sbin/apt-fast /usr/local/sbin/apt-fast; do
+        directory=${alternate%/*}
+        protected_path "${directory%/*}" && [ -x "${directory%/*}" ] || return 1
+        [ ! -L "$directory" ] || return 1
+        if [ -e "$directory" ]; then
+            protected_path "$directory" && [ -d "$directory" ] && [ -x "$directory" ] || return 1
+        fi
+        if [ -e "$alternate" ] || [ -L "$alternate" ]; then
+            report "Resolve conflicting installation at $alternate"
+            return 1
+        fi
+    done
+}
+
+# Permit a new installation or a known, protected pair of files. Any
+# existing file must pass verification even after a partial installation.
+check_existing_fast() {
+    check_alternate_paths || return 1
+    for target in "$FAST_CONFIG" "$FAST_BINARY"; do
+        protected_path "${target%/*}" && [ ! -L "$target" ] || return 1
+        if dpkg-query -S "$target" >/dev/null 2>&1; then
+            report "Refusing to modify package-managed $target"
+            return 1
+        else
+            [ "$?" -eq 1 ] || return 1
+        fi
+        [ -e "$target" ] || continue
+        protected_path "$target" && [ -f "$target" ] || return 1
+        if [ "$target" = "$FAST_BINARY" ]; then
+            [ -x "$target" ] && matches_digest "$target" "$FAST_DIGEST" || return 1
+        else
+            validate_configuration "$target" || return 1
+        fi
+    done
+}
+
+# Recheck both installed files and the private cache before using APT-Fast.
+verify_fast() {
+    check_existing_fast || return 1
+    [ -f "$FAST_BINARY" ] && [ -f "$FAST_CONFIG" ] || return 1
+    protected_path "$FAST_CACHE" || return 1
+    [ "$(stat -c %a "$FAST_CACHE")" = 700 ] || return 1
+
+    # GNU stat %f encodes file type and permissions together. Hex 41c0
+    # means directory (4000) plus mode 0700 (01c0). UID 0 means root.
+    download_metadata=$(administrative stat -c '%f:%u' "$FAST_CACHE/downloads") || return 1
+    [ "$download_metadata" = 41c0:0 ] || return 1
+
+    # Refuse leftover state instead of letting the downloader move or delete it.
+    leftovers=$(administrative find "$FAST_CACHE" -mindepth 1 ! -path "$FAST_CACHE/downloads" -print -quit) &&
+        [ -z "$leftovers" ]
+}
+
+# Write literal defaults only for a new configuration. Hash the intended
+# bytes independently of the temporary file used to stage them.
+create_fast_configuration() {
+    [ ! -e "$FAST_CACHE" ] && [ ! -L "$FAST_CACHE" ] || return 1
+    configuration=$(printf '%s\n' \
+        _APTMGR=apt-get _MAXNUM=3 _MAXCONPERSRV=2 _SPLITCON=2 \
+        "LCK_FILE=$FAST_CACHE/lock" "DLLIST=$FAST_CACHE/list" "DLDIR=$FAST_CACHE/downloads") || return 1
+    printf '%s\n' "$configuration" >"$workspace/config" || return 1
+    config_hash=$(printf '%s\n' "$configuration" | sha256sum) || return 1
+    publish_file "$workspace/config" "$FAST_CONFIG" "${config_hash%% *}" 0644 || return 1
+}
+
+# Verify the pinned download before publishing any new system files.
+# Install configuration and private directories before the executable.
+prepare_fast() {
+    check_existing_fast || return 1
+    protected_path "${FAST_CACHE%/*}" || return 1
+    if [ ! -f "$FAST_BINARY" ]; then
+        if ! download "$FAST_URL" "$workspace/apt-fast" ||
+            ! matches_digest "$workspace/apt-fast" "$FAST_DIGEST"; then
+            report "APT-Fast retrieval or SHA-256 verification failed"
+            return 1
+        fi
+    fi
+
+    if [ ! -f "$FAST_CONFIG" ]; then
+        create_fast_configuration || return 1
+    fi
+    if [ ! -e "$FAST_CACHE" ]; then
+        administrative mkdir -m 700 "$FAST_CACHE" || return 1
+    fi
+    protected_path "$FAST_CACHE" && [ "$(stat -c %a "$FAST_CACHE")" = 700 ] || return 1
+    if ! administrative test -e "$FAST_CACHE/downloads"; then
+        administrative mkdir -m 700 "$FAST_CACHE/downloads" || return 1
+    fi
+    if [ ! -f "$FAST_BINARY" ]; then
+        publish_file "$workspace/apt-fast" "$FAST_BINARY" "$FAST_DIGEST" 0755 || return 1
+    fi
+    verify_fast
+}
+
+# Reject repeated lines in file $1. Check sort and uniq separately because
+# a POSIX pipeline can hide a failure in its first command.
+require_unique_lines() {
+    sort "$1" >"$workspace/sorted" || return 1
+    uniq -d "$workspace/sorted" >"$workspace/duplicates" || return 1
+    [ ! -s "$workspace/duplicates" ]
+}
+
+# Inspect every archive member before extraction. Build a list of explicit
+# member names and a second inventory that includes implied directories.
+inspect_archive() (
+    archive=$workspace/release.tar.gz
+    gzip -t "$archive" || exit 1
+    # -P only for listing so unsafe names remain visible. Escape control bytes.
+    tar -tzvPf "$archive" --numeric-owner --quoting-style=escape >"$workspace/listing" 2>"$workspace/warnings" &&
+        [ ! -s "$workspace/warnings" ] || exit 1
+    root_seen=no
+    : >"$workspace/members" || exit 1
+    : >"$workspace/tree" || exit 1
+    # GNU tar prints mode, numeric owner/group, size, date, time and name.
+    # Match the full line so an escaped name or unsupported type fails closed.
+    metadata='.[rwx-]{9} +[0-9]+/[0-9]+ +[0-9]+ [0-9-]+ [0-9:]+'
+    allowed_name='[A-Za-z0-9_./+-]+'
+    while IFS= read -r record; do
+        case "$record" in
+        -*) type=f ;;
+        d*) type=d ;;
+        *) exit 1 ;;
+        esac
+        # Reject ambiguous records instead of splitting untrusted text into fields.
+        name=$(printf '%s\n' "$record" | sed -nE "s|^$metadata ($allowed_name)$|\\1|p") || exit 1
+        case "$name" in '' | /* | *//* | */../* | ../* | */.. | ..) exit 1 ;; esac
+        # Treat ./file and file as the same destination.
+        while [ "${name#./}" != "$name" ]; do name=${name#./}; done
+        if [ "$type" = d ]; then
+            name=${name%/}
+            case "$name" in '' | .)
+                [ "$root_seen" = no ] || exit 1
+                root_seen=yes
+                continue
+                ;;
+            esac
+        fi
+        case "/$name/" in */./* | *//*) exit 1 ;; esac
+        printf '%s\n' "$name" >>"$workspace/members" || exit 1
+        printf '%s %s\n' "$type" "$name" >>"$workspace/tree" || exit 1
+        # A member such as lib/tool adds lib to the directory inventory.
+        while [ "${name%/*}" != "$name" ]; do
+            name=${name%/*}
+            printf 'd %s\n' "$name" >>"$workspace/tree" || exit 1
+        done
+    done <"$workspace/listing"
+    # First reject repeated member names. Then collapse identical directory
+    # entries and reject paths used as both a directory and a regular file.
+    require_unique_lines "$workspace/members" || exit 1
+    sort -u "$workspace/tree" >"$workspace/expected" || exit 1
+    cut -c3- "$workspace/expected" >"$workspace/paths" || exit 1
+    require_unique_lines "$workspace/paths" || exit 1
+    grep -Fxq 'f setup.sh' "$workspace/expected" || exit 1
+    grep -Fxq 'f VERSION' "$workspace/expected"
+)
+
+# Extract as the invoking user into a new directory. Compare the actual
+# names and types with the inventory before allowing setup.sh to run.
+extract_release() (
+    root=$workspace/release
+    mkdir "$root" || exit 1
+    tar -xzf "$workspace/release.tar.gz" -C "$root" \
+        --no-same-owner --no-same-permissions --keep-old-files || exit 1
+    find "$root" -mindepth 1 -printf '%y %P\n' >"$workspace/actual" || exit 1
+    sort "$workspace/actual" >"$workspace/sorted" || exit 1
+    cmp -s "$workspace/expected" "$workspace/sorted" || exit 1
+
+    [ -f "$root/setup.sh" ] && [ -r "$root/setup.sh" ] && [ -x "$root/setup.sh" ] || exit 1
+    [ -f "$root/VERSION" ] && [ -r "$root/VERSION" ] && [ -s "$root/VERSION" ]
+)
+
+# Start setup.sh in the release root and exit with its exact status.
+# Only a failure before the handoff returns to the bootstrap coordinator.
+launch_framework() {
+    cd "$workspace/release" && authorized || return 1
+    stage=framework
+    umask "$original_mask"
+    # POSIX asynchronous lists otherwise lose interactive stdin and ignore INT.
+    # Save terminal input on descriptor 3 for the child, then close both copies.
+    exec 3<&0
+    PATH="$PATH:${FAST_BINARY%/*}" env --default-signal=INT --default-signal=QUIT ./setup.sh <&3 3<&- &
+    framework=$!
+    exec 3<&-
+
+    # A trapped signal can interrupt wait before the child actually exits.
+    # Wait again in that case so cleanup cannot race a running framework.
+    while :; do
+        interrupted=
+        wait "$framework"
+        child_status=$?
+        [ -n "$interrupted" ] && [ "$child_status" -gt 128 ] || break
+    done
+    framework=
+    cd / || report "Could not leave release directory"
+    exit "$child_status"
+}
+
+# Run the stages in order. Each stage sets the diagnostic context before
+# doing work. Failures return to the entry point and trigger the exit trap.
+bootstrap() {
+    preflight "$@" && [ -z "$interrupted" ] || return 1
+
+    stage=authentication
+    sudo -v && [ -z "$interrupted" ] && sudo -n -v || return 1
+    refresh_authorization </dev/null &
+    helper=$!
+
+    stage=dependencies
+    authorized && prepare_packages || return 1
+
+    stage=apt-fast
+    if ! authorized || ! prepare_fast; then
+        report "Check APT-Fast installation and protected configuration"
+        return 1
+    fi
+
+    stage=whiptail
+    authorized || return 1
+    install_missing "$FAST_BINARY" whiptail || return 1
+    command -v whiptail >/dev/null || return 1
+
+    stage=download
+    download "$RELEASE_URL" "$workspace/release.tar.gz" || return 1
+
+    stage=validation
+    authorized && LC_ALL=C inspect_archive || return 1
+
+    stage=extraction
+    authorized && LC_ALL=C extract_release || return 1
+
+    stage=handoff
+    launch_framework
+}
+
+original_mask=$(umask)
+umask 077
+trap cleanup 0
+trap 'stop_requested HUP 129' HUP
+trap 'stop_requested INT 130' INT
+trap 'stop_requested TERM 143' TERM
+bootstrap "$@"
+report "Stopped. Check the preceding diagnostics before retrying."
+exit "${interrupted:-1}"

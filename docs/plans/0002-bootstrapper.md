@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Plan Identifier | PLAN-0002 |
-| Status | Proposed |
+| Status | In Progress |
 | GitHub Issue | [#3](https://github.com/Sarcross/stratum/issues/3) |
 | Milestone | M2 — Bootstrapper |
 | Target Release | v0.1.0 |
@@ -37,10 +37,10 @@ available locally. ShellCheck, shfmt and Bats were absent from PATH.
 
 ## 5. Scope
 
-- [ ] Implement standalone `bootstrap.sh` and the dependency and release policies below.
-- [ ] Add shell tests under `tests/unit/`, controlled data and archive builders under `tests/fixtures/`, and a disposable VM procedure under `tests/integration/`.
-- [ ] Document invocation, persistent changes, trust limits, recovery and verified compatibility in `README.md` and validation commands in `docs/testing.md`.
-- [ ] Maintain this plan, the plan register and the contract's implementation references and status as work proceeds.
+- [x] Implement standalone `bootstrap.sh` and the dependency and release policies below.
+- [x] Add shell tests under `tests/unit/`, controlled data and archive builders under `tests/fixtures/`, and a disposable VM procedure under `tests/integration/`.
+- [x] Document invocation, persistent changes, trust limits, recovery and verified compatibility in `README.md` and validation commands in `docs/testing.md`.
+- [x] Maintain this plan, the plan register and the contract's implementation references and status as work proceeds.
 
 Exclude production `setup.sh`, dialog implementation, shared libraries,
 modules, general upgrades, release publication, CI infrastructure, version
@@ -100,8 +100,7 @@ Record the exact VM release, architecture, shell and tool versions tested.
 | OQ-002 | Approve the exact upstream APT-Fast revision, SHA-256, manual installation and update policy in §9.2? | Introduces a system executable outside package management. | Accepted by maintainer on 2026-12-12 |
 | OQ-003 | Approve the restricted configuration, private paths and reuse rules in §8.3 given upstream shell evaluation? | Determines whether this candidate can be used under the security policy. | Accepted by maintainer on 2026-12-12 |
 
-All three decisions are accepted. Implementation approval remains pending
-under §17.1. Security requirements still apply. If a constrained configuration cannot meet
+All three decisions are accepted. Implementation approval is recorded in §17.1. Security requirements still apply. If a constrained configuration cannot meet
 [security §9.2](../security.md), stop affected work and revise the proposal.
 D1–D5 are already accepted. VM execution needs separate authorization
 when the target is identified.
@@ -202,11 +201,11 @@ logs and installed state. Apply §11 even if one cleanup action fails.
 
 | Stage | Deliverable and tests developed together | Status |
 |---|---|---|
-| 1 | Isolated runner, command doubles, startup, traps and workspace ownership | Pending |
-| 2 | Authorization supervision, signal handling and simulated child lifecycle | Pending |
-| 3 | Package inventory, dependency verification, APT-Fast configuration and retry tests | Pending |
-| 4 | HTTPS acquisition, real archive fixtures, handoff and full simulated lifecycle | Pending |
-| 5 | Static checks, documentation, authorized VM recovery and release demonstration, independent review | Pending |
+| 1 | Isolated runner, command doubles, startup, traps and workspace ownership | Implemented, offline checks passed |
+| 2 | Authorization supervision, signal handling and simulated child lifecycle | Implemented, offline checks passed |
+| 3 | Package inventory, dependency verification, APT-Fast configuration and retry tests | Implemented, offline checks passed |
+| 4 | HTTPS acquisition, real archive fixtures, handoff and full simulated lifecycle | Implemented, offline checks passed |
+| 5 | Static checks, documentation, authorized VM recovery and release demonstration, independent review | In progress |
 
 ## 9. Dependencies
 
@@ -268,8 +267,7 @@ The manual pin avoids repository changes at the cost of update ownership.
 
 ### 9.3 Implementation Prerequisites
 
-The issue, contract and dependency decisions are established. Obtain
-implementation approval under §17.1. Resolve any conflict with security policy before
+The issue, contract and dependency decisions are established. See §17.1 for approval. Resolve any conflict with security policy before
 proceeding. VM access and publication prerequisites apply to live validation.
 
 ## 10. Security and Operational Considerations
@@ -318,14 +316,14 @@ remain outside scope.
 
 | ID | Criterion | Verification Method | Status |
 |---|---|---|---|
-| AC-001 | Standalone invocation works outside the checkout and rejects invalid hosts, users, terminals and arguments before changes (FR-001). | Dash and sh fixtures with ordered call trace | Pending |
+| AC-001 | Standalone invocation works outside the checkout and rejects invalid hosts, users, terminals and arguments before changes (FR-001). | Dash and sh fixtures with ordered call trace | Satisfied |
 | AC-002 | Authentication denial, helper loss on both sides of launch and normal completion obey D3 without background prompts or leaked processes (FR-002). | Timed doubles and VM process checks | Pending |
 | AC-003 | Missing dependencies are established in order. Trust failures and altered bytes stop use. Native APT is preserved (FR-003). | Package doubles, digest fixtures and VM transaction evidence | Pending |
 | AC-004 | Compatible state survives retries. Conflicting files, injected settings and partial failures cause no overwrite or duplicate configuration (D4). | Before/after snapshots, repeated clean and interrupted runs | Pending |
 | AC-005 | HTTPS-only latest retrieval rejects TLS errors, downgrade redirects, HTTP failures and truncation (FR-004). | Assert curl arguments and simulate each outcome | Pending |
 | AC-006 | Unsafe archives and invalid handoffs never run. No writes escape the workspace (FR-004). | Real tar fixtures including long paths, extended headers, traversal, links, duplicate names, special entries, malformed streams and external sentinels | Pending |
 | AC-007 | Valid handoff runs once as caller with terminal access. Status, signals, cancellation and cleanup follow D5 (FR-005). | Simulated child returning zero and nonzero, signal and cleanup fault injection, process and file assertions | Pending |
-| AC-008 | Syntax, static analysis, formatting and offline tests pass (NFR-001–003). | sh -n, dash -n, shellcheck -s sh and shfmt -ln posix -i 4 -d on bootstrap.sh, appropriate checks for tests and shell runner | Pending |
+| AC-008 | Syntax, static analysis, formatting and offline tests pass (NFR-001–003). | sh -n, dash -n, shellcheck -s sh and shfmt -ln posix -i 4 -d on bootstrap.sh, appropriate checks for tests and shell runner | Satisfied |
 | AC-009 | Actual package acquisition, sudo lifecycle and safe retries succeed on disposable Lubuntu. | Authorized VM snapshot, first run, interrupted run, retry and state comparisons | Blocked |
 | AC-010 | Latest published artifact launches the minimal welcome dialog and returns cleanly. | Live VM run with version, status and cleanup evidence | Blocked |
 | AC-011 | Documentation reflects observed limits, independent review completed, blocking findings resolved and maintainer accepts. | Review record and §17.3 | Pending |
@@ -338,10 +336,34 @@ remain outside scope.
 | 2026-12-12 | Upstream sources configuration and permits environment overrides. Default lock/list paths use /tmp. | Candidate lines 70–100, 119–145, 180–200, 242 and 643 | Require §8.3 restrictions and validation | Accepted under OQ-003 |
 | 2026-12-12 | Prefer a fixed executable over a new PPA | Limit new repository trust | Manual update responsibility | Accepted under OQ-002 |
 | 2026-12-12 | Accept host prerequisites, authenticated distribution sources and development tools | Preserve native APT trust | Apply §9.2 source checks | Accepted under OQ-001 |
+| 2026-12-12 | Implement stages 1–4 with conservative GNU archive and host checks | Reject ambiguous names and unsupported policy layouts | Limit initial targets to Ubuntu and Debian IDs with release codenames and standard paths. Archive names use ASCII letters, digits, dot, slash, underscore, plus and hyphen. | Within D1–D2 |
+| 2026-12-12 | Stop on unexpected APT-Fast cache contents | Avoid deleting files of uncertain origin | Interrupted downloads may need manual resolution. | Within D4 |
+| 2026-12-12 | Refactor for intermediate shell readers and document every function | Maintainer request | Simplify control flow in the script and tests and update development standards §15. No contract changes. | Requested by maintainer |
 
 ### Review Findings
 
-No implementation review yet. Record severity, location and resolution here.
+Independent agent review against c26b5ac on 2026-12-12 identified the
+following issues in the initial working tree. Line numbers refer to that
+revision. Corrections passed local regression checks. The independent reviewer
+rechecked all five findings on 2026-12-12 and confirmed resolution with
+no remaining P0 or P1 findings. The reviewer reran syntax, ShellCheck,
+shfmt and Git whitespace checks and inspected the fixtures and results.
+The implementing agent ran the functional suite.
+
+| Severity | Finding | Correction |
+|---|---|---|
+| P1 | bootstrap.sh 271–285 could miss inaccessible configuration | Check shadow directory permissions, traversal and links before reuse. |
+| P1 | bootstrap.sh 128–133 inherited curl trust overrides | Clear CA overrides and bind the protected system bundle. |
+| P1 | bootstrap.sh 141–183 allowed incomplete index metadata | Check standard source paths, pair indexes with releases and match simulated dependency versions to package policy. |
+| P2 | bootstrap.sh 136–138 treated held packages as missing | Recognize held, correctly installed packages. |
+| P2 | tests/unit/bootstrap.sh 137–144 checked a misplaced sentinel | Place the sentinel beside the extraction root and verify it during cleanup. Exercise workspace substitution. |
+
+A second independent review of the readability changes found no production
+regressions. One P2 finding concerned the simulated removal command. It now
+checks the exact flags, operand count and target against the expected
+workspace or staging filename. Two P3 findings concerned missing details in
+comments. The comments now explain the unsafe-setting diagnostic argument
+and the test runner's change of working directory. The independent reviewer confirmed all three fixes.
 
 ## 14. Validation Evidence
 
@@ -349,53 +371,56 @@ No implementation review yet. Record severity, location and resolution here.
 |---|---|---|---|---|
 | VAL-001 | Hash raw file and decoded GitHub Contents API response at fixed commit | Read-only planning research | Passed | Both produced §9.2 size and SHA-256. No downloaded code executed. |
 | VAL-002 | Inspect repository, contract and available commands | Development workspace | Passed | §4 records gaps. |
-| VAL-003 | AC-001–008 | Isolated development | Not Run | Implementation pending |
+| VAL-003 | sh -n, dash -n, ShellCheck 0.11.0 and shfmt 3.12.0 (POSIX, four spaces) on all three scripts | Development workspace | Passed | Initial lint findings corrected. |
+| VAL-005 | Initial regression fixture setup | Isolated development | Failed | A malformed sed insertion attempted to create /outside. Permission denied, absence verified. Replaced with sandbox-only mktemp double. |
+| VAL-006 | sh tests/unit/bootstrap.sh | Offline, Dash and /bin/sh, GNU tar 1.35 | Passed | 48 scenarios including helper termination, signals, held packages, source failures, malicious archives and substituted workspace. No actual sudo, package changes or network. |
 | VAL-004 | AC-009–010 | Disposable Lubuntu | Blocked | Target and execution authorization pending. M4 and published asset needed for AC-010. |
+| VAL-007 | Post-refactor function comment audit, syntax, ShellCheck, shfmt, offline tests and Git whitespace checks | Development workspace | Passed | 46 documented functions across three scripts. All 48 bootstrap scenarios and two additional cleanup guard assertions passed. |
 
 ## 15. Handoff and Remaining Work
 
 ### Current Implementation State
 
-Proposal only. All implementation stages remain pending.
+Stages 1–4 implemented against c26b5ac. Stage 5 remains in progress.
 
 ### Completed Work
 
-Mapped the accepted contract to tests and investigated dependency acquisition.
+Implemented the standalone lifecycle and isolated fixtures. Added user documentation and a VM procedure. Addressed independent review findings and refactored the shell code for intermediate readers.
 
 ### Outstanding Work
 
-Obtain implementation approval, implement §8 in stages, validate and record review results.
+Review upstream APT-Fast before privileged use. Complete AC-009–011. AC-002–007 have offline evidence only. The harness substitutes the terminal check, paths, timing, ownership and digest. Live host integration remains unverified.
 
 ### Materially Affected Files
 
-Planning changes only in `docs/plans/0002-bootstrapper.md` and
-`docs/plans/index.md`. Planned implementation paths are in §5.
+- `bootstrap.sh`, `tests/unit/bootstrap.sh`, `tests/fixtures/bootstrap-command.sh`
+- `tests/integration/bootstrap.md`, `README.md`, `docs/testing.md`, `docs/development-standards.md`
+- `docs/contracts/bootstrap.md`, `docs/plans/0002-bootstrapper.md`, `docs/plans/index.md`
 
 ### Current Blockers
 
-Implementation approval pending. Live validation has the
-additional prerequisites in VAL-004.
+Live validation requires the prerequisites in VAL-004.
 
 ### Last Validation Outcome
 
-Planning checks only. No runtime behaviour has been validated.
+Static and isolated regression checks passed. Live validation is blocked (VAL-004).
 
 ### Recommended Next Action
 
-Obtain maintainer approval of PLAN-0002 before stage 1.
+Review the pinned upstream executable before privileged use and obtain separate authorization for the disposable Lubuntu procedure. Keep release acceptance blocked until M4 and the published asset are available.
 
 ## 16. Definition of Done
 
 - [ ] Approved implementation scope satisfied
 - [ ] Applicable architectural decisions respected
 - [ ] Development standards followed
-- [ ] Relevant tests developed alongside implementation
-- [ ] Required automated validation passed
+- [x] Relevant tests developed alongside implementation
+- [x] Required automated validation passed
 - [ ] Safe re-execution considered and tested where applicable
-- [ ] Affected documentation updated
-- [ ] Implementation plan updated with observed results
-- [ ] Independent review completed
-- [ ] Blocking review findings resolved
+- [x] Affected documentation updated
+- [x] Implementation plan updated with observed results
+- [x] Independent review completed
+- [x] Blocking review findings resolved
 - [ ] Required integration testing completed
 - [ ] Human approval obtained
 
@@ -407,11 +432,11 @@ All items apply.
 
 | Field | Value |
 |---|---|
-| Status | Pending |
-| Approved By | Not approved |
-| Approval Date | Not approved |
-| Approved Scope Reference | Not approved |
-| Approval Conditions | OQ-001–003 accepted on 2026-12-12. Plan approval pending. |
+| Status | Approved |
+| Approved By | Project maintainer, “Approve PLAN-0002 and proceed” |
+| Approval Date | 2026-12-12 |
+| Approved Scope Reference | PLAN-0002 at c26b5ac |
+| Approval Conditions | OQ-001–003 accepted on 2026-12-12. Implementation and isolated testing only. Privileged use requires prior upstream review and separate authorization. |
 
 Implementation must not begin until the required human approval has been obtained.
 
