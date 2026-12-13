@@ -165,13 +165,19 @@ download() {
     authorized || return 1
     url=$1
     destination=$2
+    transfer_status=0
     response=$(curl -q --fail --silent --show-error \
         --location --max-redirs 5 \
         --cacert /etc/ssl/certs/ca-certificates.crt \
         --proto '=https' --proto-redir '=https' \
         --connect-timeout 20 --max-time 300 \
-        --output "$destination.part" --write-out '%{http_code}' "$url") || return 1
-    [ "$response" = 200 ] || return 1
+        --output "$destination.part" --write-out '%{http_code}' "$url") || transfer_status=$?
+    if [ "$url" = "$RELEASE_URL" ] && [ "$response" = 404 ]; then
+        report "GitHub returned 404 for stratum.tar.gz on the latest release."
+        report "Bootstrap packages remain installed. Retry when the release asset is available."
+        return 1
+    fi
+    [ "$transfer_status" = 0 ] && [ "$response" = 200 ] || return 1
     [ -s "$destination.part" ] || return 1
     mv -- "$destination.part" "$destination"
 }
@@ -366,12 +372,15 @@ install_missing() {
     LC_ALL=C apt-get -s --no-install-recommends --no-remove install "$@" >"$workspace/transaction" || return 1
     check_install_summary || return 1
     check_transaction "$@" || return 1
-    if [ "$manager" = apt-get ]; then
-        administrative apt-get --no-install-recommends --no-remove install "$@" || return 1
-    else
-        verify_fast && administrative env -i PATH="$PATH" HOME=/root TERM="${TERM:-dumb}" \
-            "$FAST_BINARY" --no-install-recommends --no-remove install "$@" || return 1
+    if [ "$manager" = "$FAST_BINARY" ]; then
+        verify_fast || return 1
     fi
+
+    # Limit automatic confirmation to the checked transaction. Keep debconf
+    # and package scripts off the terminal without affecting sudo or setup.sh.
+    administrative env -i PATH="$PATH" HOME=/root TERM="${TERM:-dumb}" \
+        DEBIAN_FRONTEND=noninteractive "$manager" -y --no-install-recommends \
+        --no-remove install "$@" </dev/null || return 1
     for package; do
         installed "$package" || return 1
     done
@@ -391,6 +400,60 @@ prepare_packages() {
     [ -s /etc/ssl/certs/ca-certificates.crt ] || return 1
     LC_ALL=C aria2c --version >"$workspace/aria" || return 1
     grep -q 'sha-256' "$workspace/aria"
+}
+
+# Require a positive VirtualBox identity. Some guests report KVM through
+# the paravirtualization interface but retain the VirtualBox DMI product.
+is_virtualbox_guest() {
+    # A container may expose its host's DMI data and hypervisor.
+    command -v systemd-detect-virt >/dev/null || return 1
+    if systemd-detect-virt --container --quiet; then
+        return 1
+    else
+        [ "$?" -eq 1 ] || return 1
+    fi
+    if [ "$(systemd-detect-virt --vm 2>/dev/null)" = oracle ]; then
+        return 0
+    fi
+    product_name=/sys/class/dmi/id/product_name
+    [ -r "$product_name" ] && grep -Fxq VirtualBox "$product_name"
+}
+
+# Skip the distribution packages when an Oracle ISO installation exists
+# or its usual location cannot be inspected safely.
+can_install_guest_packages() {
+    [ "$distribution" = ubuntu ] && is_virtualbox_guest || return 1
+    if [ -e /opt ] && { [ ! -r /opt ] || [ ! -x /opt ]; }; then
+        report "Cannot inspect /opt for existing Guest Additions. Skipping guest packages."
+        return 1
+    fi
+    for installation in /opt/VBoxGuestAdditions-*; do
+        if [ -d "$installation" ] || [ -L "$installation" ]; then
+            report "Existing Oracle Guest Additions detected. Keeping that installation."
+            return 1
+        fi
+    done
+}
+
+# Include guest utilities in the same checked transaction as Whiptail.
+prepare_terminal_packages() {
+    use_guest_packages=no
+    set -- whiptail
+    if can_install_guest_packages; then
+        use_guest_packages=yes
+        report "VirtualBox detected. Checking Ubuntu Guest Additions."
+        set -- "$@" virtualbox-guest-utils virtualbox-guest-x11
+    fi
+
+    install_missing "$FAST_BINARY" "$@" || return 1
+    command -v whiptail >/dev/null || return 1
+    if [ "$use_guest_packages" = yes ]; then
+        if ! command -v VBoxClient >/dev/null || ! command -v VBoxControl >/dev/null; then
+            report "Guest packages installed but VBoxClient or VBoxControl is unavailable."
+            return 1
+        fi
+        report "Guest Additions installed. Restart the VM if needed and enable sharing on the host."
+    fi
 }
 
 # Walk absolute path $1 up to the root. Each component must be owned by
@@ -676,10 +739,9 @@ bootstrap() {
         return 1
     fi
 
-    stage=whiptail
+    stage=terminal
     authorized || return 1
-    install_missing "$FAST_BINARY" whiptail || return 1
-    command -v whiptail >/dev/null || return 1
+    prepare_terminal_packages || return 1
 
     stage=download
     download "$RELEASE_URL" "$workspace/release.tar.gz" || return 1

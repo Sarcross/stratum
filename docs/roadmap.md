@@ -173,6 +173,7 @@ execute the Stratum provisioning framework.
 - Bootstrap dependency installation.
 - APT-Fast installation and configuration.
 - Whiptail installation.
+- Automatic Guest Additions installation on detected Ubuntu VirtualBox guests under [ADR-016](adr/0016-virtualbox-guest-additions.md).
 - Latest release artifact retrieval.
 - Archive validation and safe extraction.
 - Provisioning entry-point execution.

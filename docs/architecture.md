@@ -210,7 +210,7 @@ The bootstrap process consists of the following stages:
 5. Refresh package indexes where required.
 6. Install missing bootstrap dependencies.
 7. Install and configure APT-Fast.
-8. Ensure Whiptail is available.
+8. Ensure Whiptail is available and establish Guest Additions on detected Ubuntu VirtualBox guests.
 9. Retrieve the latest published Stratum release.
 10. Validate the downloaded archive.
 11. Extract the archive into a private temporary directory.
@@ -227,7 +227,7 @@ flowchart TD
     C --> D[Start Authorization Keep-Alive]
     D --> E[Install Missing Dependencies]
     E --> F[Configure APT-Fast]
-    F --> G[Ensure Whiptail Availability]
+    F --> G[Prepare Whiptail and applicable guest utilities]
     G --> H[Download Latest Release]
     H --> I[Validate Archive]
     I --> J[Extract Archive]
@@ -259,6 +259,7 @@ required:
 | aria2 | Concurrent package downloads |
 | apt-fast | Accelerated package acquisition |
 | whiptail | Terminal user interface |
+| virtualbox-guest-utils, virtualbox-guest-x11 | [Ubuntu VirtualBox guest integration](adr/0016-virtualbox-guest-additions.md) |
 
 The exact dependency detection and installation procedures will
 be determined during implementation.

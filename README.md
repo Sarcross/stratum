@@ -89,6 +89,19 @@ binaries and interrupted package operations can prevent startup. Inspect
 the reported stage and resolve conflicts manually before retrying. Preserve
 existing user files and never remove active package manager locks.
 
+After initial sudo authentication, checked package transactions run without
+APT or debconf prompts. On detected Ubuntu VirtualBox guests, bootstrap
+installs `virtualbox-guest-utils` and `virtualbox-guest-x11` before downloading
+Stratum. It preserves existing Oracle ISO installations under
+`/opt/VBoxGuestAdditions-*`. Guest packages remain installed if GitHub returns
+404 because the latest release or its archive is missing.
+
+Restart the guest if needed. In the VirtualBox VM window, choose
+**Devices → Shared Clipboard** and select the required direction. Enable
+clipboard file transfers where supported, or configure a shared folder.
+The bootstrapper leaves host settings and group membership unchanged.
+See [VirtualBox Guest Additions](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/guestadditions.html).
+
 The latest GitHub release is checked over HTTPS and inspected structurally.
 These checks do not independently authenticate the publisher. A missing
 or invalid release stops provisioning. The framework runs as the invoking

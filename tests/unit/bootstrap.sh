@@ -23,7 +23,7 @@ VERSION_CODENAME=noble' >"$sandbox/host/etc/os-release"
         ln -s "/usr/bin/$tool" "$sandbox/bin/$tool"
     done
     for tool in mktemp sudo apt-get apt-cache apt-config dpkg dpkg-query \
-        aria2c whiptail curl flock tput stat rm tar; do
+        aria2c whiptail curl flock tput stat rm tar systemd-detect-virt VBoxClient VBoxControl; do
         cp tests/fixtures/bootstrap-command.sh "$sandbox/bin/$tool"
         chmod 700 "$sandbox/bin/$tool"
     done
@@ -43,6 +43,8 @@ prepare_test_copy() {
         -e "s|/usr/local/|$sandbox/host/usr/local/|g" \
         -e "s|/usr/bin/apt-fast|$sandbox/host/usr/bin/apt-fast|g" \
         -e "s|/usr/sbin/|$sandbox/host/usr/sbin/|g" \
+        -e "s|/sys/class/dmi/id/product_name|$sandbox/host/product_name|g" \
+        -e "s| /opt| $sandbox/host/opt|g" \
         -e "s|/var/cache/|$sandbox/host/var/cache/|g" \
         -e "s| /etc/| $sandbox/host/etc/|g" \
         -e "s|=/etc/|=$sandbox/host/etc/|g" \
@@ -176,6 +178,7 @@ chmod 600 host/usr/local/etc
 run_case inaccessible 1
 chmod 700 host/usr/local/etc
 run_case repeat 0
+if grep -q 'virtualbox-guest-' events; then exit 1; fi
 [ -s helper.pid ]
 cmp saved host/etc/apt-fast.conf
 if grep -q '^apt-get ' events; then exit 1; fi
@@ -189,6 +192,46 @@ rm host/var/cache/apt-fast-stratum/downloads/package
 chmod 777 host/etc/apt-fast.conf
 run_case writable 1
 chmod 644 host/etc/apt-fast.conf
+
+# Guest packages must be ready before release retrieval, even on a 404.
+export hypervisor=oracle
+echo VirtualBox >host/product_name
+container_guest=yes run_case repeat 0
+if grep -q 'virtualbox-guest-' events; then exit 1; fi
+rm host/product_name
+sed -i s/ubuntu/debian/ host/etc/os-release
+run_case repeat 0
+if grep -q 'virtualbox-guest-' events; then exit 1; fi
+sed -i s/debian/ubuntu/ host/etc/os-release
+mkdir -p host/opt/VBoxGuestAdditions-existing
+chmod 000 host/opt
+run_case repeat 0
+grep -q 'Cannot inspect' err
+chmod 700 host/opt
+run_case repeat 0
+grep -q 'Keeping that installation' err
+rmdir host/opt/VBoxGuestAdditions-existing
+rm whiptail
+run_case guest_failure 1
+[ ! -e virtualbox-guest-utils ]
+if grep -q 'releases/latest' events; then exit 1; fi
+run_case guest_http 1
+grep -q '404 for stratum.tar.gz' err
+grep -q 'install whiptail virtualbox-guest-utils virtualbox-guest-x11$' events
+mv bin/VBoxClient disabled-client
+run_case missing_client 1
+grep -q 'VBoxClient or VBoxControl is unavailable' err
+mv disabled-client bin/VBoxClient
+[ -f virtualbox-guest-utils ] && [ -f virtualbox-guest-x11 ] || exit 1
+run_case repeat 0
+if grep -q '^sudo -n env ' events; then exit 1; fi
+export hypervisor=kvm
+echo VirtualBox >host/product_name
+rm virtualbox-guest-x11
+run_case repeat 0
+grep -q 'install virtualbox-guest-x11$' events
+rm host/product_name
+unset hypervisor
 
 # Transport failures, interruption and framework exit-status propagation.
 for failure in tls http redirect partial refresh_loss; do run_case "$failure" 1; done

@@ -20,7 +20,7 @@ simulate_mktemp() {
 }
 
 # Simulate sudo validation and refresh. Delegate only the listed commands
-# in the private PATH. Treat the env invocation as the Whiptail install.
+# in the private PATH. Check install flags without invoking the real manager.
 simulate_sudo() {
     if [ "$1" = -v ]; then
         [ "$scenario" != denied ]
@@ -34,9 +34,27 @@ simulate_sudo() {
         exit
         ;;
     env)
-        [ "$scenario" != install_failure ]
-        : >"$sandbox/whiptail"
-        exit
+        # env -i PATH=... HOME=... TERM=... DEBIAN_FRONTEND=... manager flags
+        [ "$2" = -i ] && [ "$6" = DEBIAN_FRONTEND=noninteractive ] || exit 97
+        shift 6
+        manager=$1
+        [ "$2" = -y ] && [ "$3" = --no-install-recommends ] &&
+            [ "$4" = --no-remove ] && [ "$5" = install ] || exit 97
+        shift 5
+        case "$manager" in
+        apt-get) [ "$*" = curl ] || exit 97 ;;
+        "$sandbox/host/usr/local/bin/apt-fast")
+            [ "$scenario" != install_failure ] && [ "$scenario" != guest_failure ] || exit 1
+            ;;
+        *) exit 97 ;;
+        esac
+        for package; do
+            case "$package" in
+            curl | whiptail | virtualbox-guest-utils | virtualbox-guest-x11) : >"$sandbox/$package" ;;
+            *) exit 97 ;;
+            esac
+        done
+        exit 0
         ;;
     apt-get | mktemp | tee | sha256sum | chmod | ln | mkdir | test | stat | rm | find) exec "$@" ;;
     *) exit 97 ;;
@@ -79,6 +97,7 @@ release a=now
 simulate_apt_get() {
     case "$1" in
     -s)
+        package_count=$(($# - 4))
         case "$scenario" in
         install_failure) echo '0 upgraded, 1 newly installed, 0 to remove, 5 not upgraded.' ;;
         upgrade) echo '1 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.' ;;
@@ -91,24 +110,27 @@ simulate_apt_get() {
         *)
             if [ "$5" = whiptail ]; then
                 echo 'Summary:'
-                echo '  Upgrading: 0, Installing: 1, Removing: 0, Not Upgrading: 5'
+                echo "  Upgrading: 0, Installing: $package_count, Removing: 0, Not Upgrading: 5"
             else
-                echo '0 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.'
+                echo "0 upgraded, $package_count newly installed, 0 to remove and 5 not upgraded."
             fi
             ;;
         esac
-        echo "Inst $5 (1.0 Ubuntu:noble [amd64])"
+        shift 4
+        for package; do
+            echo "Inst $package (1.0 Ubuntu:noble [amd64])"
+        done
         ;;
     --error-on=any) [ "$scenario" != update_failure ] ;;
-    *) : >"$sandbox/curl" ;;
+    *) exit 97 ;;
     esac
 }
 
 # Simulate file ownership and package status, including held Bash and the
-# two packages that can transition from missing to installed during a test.
+# packages that can transition from missing to installed during a test.
 simulate_dpkg_query() {
     [ "$1" != -S ] || exit 1
-    case "$3" in curl | whiptail) [ -e "$sandbox/$3" ] || exit 1 ;; esac
+    case "$3" in curl | whiptail | virtualbox-guest-utils | virtualbox-guest-x11) [ -e "$sandbox/$3" ] || exit 1 ;; esac
     if [ "$3" = bash ]; then
         echo 'hold ok installed'
     else
@@ -136,9 +158,9 @@ simulate_curl() {
         case "$scenario" in
         tls) exit 60 ;;
         redirect) exit 1 ;;
-        http)
+        http | guest_http)
             echo 404
-            exit
+            exit 22
             ;;
         partial)
             echo incomplete >"$2"
@@ -213,6 +235,15 @@ apt-config) simulate_apt_config "$@" ;;
 apt-cache) simulate_apt_cache "$@" ;;
 apt-get) simulate_apt_get "$@" ;;
 dpkg-query) simulate_dpkg_query "$@" ;;
+systemd-detect-virt)
+    if [ "$1" = --container ]; then
+        [ "${container_guest:-no}" = yes ]
+        exit
+    fi
+    [ "$1" = --vm ] || exit 97
+    echo "${hypervisor:-none}"
+    ;;
+VBoxClient | VBoxControl) exit 97 ;;
 aria2c) echo sha-256 ;;
 whiptail | flock | tput | dpkg) exit 97 ;;
 curl) simulate_curl "$@" ;;

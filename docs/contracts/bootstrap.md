@@ -34,6 +34,7 @@ The [accepted ADRs](../adr/index.md) govern these boundaries.
 - ADR-005 and ADR-006 govern platform scope and safe re-execution.
 - ADR-008 and ADR-015 govern privileges and authorization lifetime.
 - ADR-013 and ADR-014 govern APT-Fast and Whiptail.
+- [ADR-016](../adr/0016-virtualbox-guest-additions.md) covers Ubuntu VirtualBox guests.
 
 ### Related Contracts
 
@@ -98,6 +99,7 @@ The only runtime handoff is to the downloaded framework described in §8.5.
 | curl, CA certificates | Verified HTTPS | Established before release retrieval |
 | tar, gzip | Archive inspection and extraction | Established before archive handling |
 | APT-Fast, aria2 | Accelerated acquisition using apt-get | Installed and configured before release retrieval |
+| Ubuntu Guest Additions | Guest desktop integration | Detected Ubuntu VirtualBox guests only, before retrieval |
 | GitHub Releases | Latest published artifact | Accessible anonymously during retrieval |
 
 Git, GitHub CLI, Python, Node.js and test frameworks MUST NOT be startup
@@ -161,12 +163,14 @@ D1–D5 identify accepted decisions in §19.
 | BOOTSTRAP-007 | It MUST wait for the framework and preserve its exit status under §14. Fatal bootstrap failures MUST prevent subsequent launch. | ADR-002, D5 |
 | BOOTSTRAP-008 | It MUST stop and reap its refresh helper and remove verified run-owned temporary resources on success, failure, cancellation and supported interruption. | ADR-015, Issue #3, D5 |
 | BOOTSTRAP-009 | It MUST preserve existing data and handle repeated and partial execution under §16. | ADR-006, D4 |
+| BOOTSTRAP-010 | After checking the transaction, bootstrap MUST install missing packages without requesting package confirmation. Initial sudo authentication and framework interaction remain separate. | Maintainer scope update |
+| BOOTSTRAP-011 | On detected Ubuntu VirtualBox guests, bootstrap MUST establish authenticated Guest Additions before release retrieval. Preserve manual installations and skip guest changes when identification or existing state is uncertain. | ADR-016 |
 
 ## 10. Execution Lifecycle
 
 1. Validate invocation, host, user, terminal and startup tools.
 2. Establish temporary authorization and start supervised refresh.
-3. Establish missing dependencies, configure APT-Fast and verify Whiptail.
+3. Establish missing dependencies, configure APT-Fast and verify Whiptail and applicable Guest Additions.
 4. Retrieve the latest release into private storage.
 5. Inspect the archive, extract safely and validate the extracted interface.
 6. Launch the framework, wait for termination and capture its status.
@@ -284,6 +288,7 @@ accepted contract. Contract acceptance does not authorize implementation.
 | Date | Change | Rationale | Approval |
 |---|---|---|---|
 | 2026-12-12 | Initial contract | Define M2 behaviour for Issue #3 | Accepted by the maintainer |
+| 2026-12-12 | Noninteractive package installation and VirtualBox guest support | Enable VM iteration before release retrieval | Maintainer scope approval |
 
 ## 19. Acceptance Record
 

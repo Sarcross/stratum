@@ -41,6 +41,7 @@ available locally. ShellCheck, shfmt and Bats were absent from PATH.
 - [x] Add shell tests under `tests/unit/`, controlled data and archive builders under `tests/fixtures/`, and a disposable VM procedure under `tests/integration/`.
 - [x] Document invocation, persistent changes, trust limits, recovery and verified compatibility in `README.md` and validation commands in `docs/testing.md`.
 - [x] Maintain this plan, the plan register and the contract's implementation references and status as work proceeds.
+- [x] Apply the approved §17.2 extension for automatic package confirmation and Ubuntu VirtualBox integration before retrieval.
 
 Exclude production `setup.sh`, dialog implementation, shared libraries,
 modules, general upgrades, release publication, CI infrastructure, version
@@ -56,6 +57,7 @@ Do not change accepted behaviour or claim M2 completion.
 | FR-001 | Validate invocation and host before authentication or mutation. | BOOTSTRAP-001, D1 |
 | FR-002 | Own sudo refresh through framework completion and distinguish loss before and after launch. | BOOTSTRAP-002, D3 |
 | FR-003 | Establish authenticated prerequisites, configured APT-Fast and Whiptail safely on fresh and existing systems. | BOOTSTRAP-003–004, 009, D4 |
+| FR-006 | Install verified packages without prompts and prepare detected Ubuntu VirtualBox guests before retrieval. | BOOTSTRAP-010–011, ADR-016 |
 | FR-004 | Retrieve the latest asset and prove archive and handoff safety before launch. | BOOTSTRAP-005–006, D2 |
 | FR-005 | Supervise one launch, release owned resources and preserve the primary result. | BOOTSTRAP-007–008, D5 |
 
@@ -69,7 +71,7 @@ Do not change accepted behaviour or claim M2 completion.
 
 ### 6.3 Architectural Constraints
 
-ADR-001–006 and ADR-008–015 apply. Only targeted administrative calls
+ADR-001–006 and ADR-008–016 apply. Only targeted administrative calls
 use sudo. GitHub's latest release and structural validation are the Stratum
 trust boundary. The separate APT-Fast pin below applies to privileged
 third-party software. Framework selection and orchestration stay outside M2.
@@ -133,6 +135,13 @@ unexpected removals or upgrades and install only missing prerequisites and
 their required dependencies. Verify resulting capabilities. Establish
 APT-Fast before installing missing Whiptail through it where supported.
 Never retry a trust failure with weaker checks.
+
+Under §17.2, restrict automatic confirmation and noninteractive debconf
+to the checked install command. Supply no terminal input to installers.
+After excluding containers, use the systemd VM identifier or VirtualBox
+DMI product name on Ubuntu. Skip ambiguous manual installations. Include
+missing guest packages alongside Whiptail. A 404 for the latest asset
+must explain the release prerequisite and retain package changes.
 
 ### 8.3 APT-Fast installation and compatibility
 
@@ -228,6 +237,7 @@ on 2026-12-12. Privileged execution requires separate authorization.
 | bash, curl, ca-certificates, tar, gzip | Handoff, HTTPS and archive handling | Native distribution APT policy below. Verify commands, TLS trust store and required options. | Accepted under OQ-001 |
 | aria2, util-linux (flock), findutils, grep, sed, ncurses-bin (tput) | APT-Fast runtime | Same native policy. Check command presence and aria2c SHA-256 support. | Accepted under OQ-001 |
 | whiptail | Interactive framework | Same native policy via verified APT-Fast where supported. Check installed command and VM dialog. | Accepted under OQ-001 |
+| virtualbox-guest-utils, virtualbox-guest-x11 | Detected Ubuntu VirtualBox guests only | [Ubuntu distribution packages](https://packages.ubuntu.com/source/resolute/virtualbox) via the same verified APT-Fast policy. Check package status, VBoxClient and VBoxControl. Use existing systemd-detect-virt and DMI for detection. | Maintainer approval §17.2 |
 | apt-fast | Accelerated acquisition | Exact upstream file and digest below, protected configuration per §8.3. | Accepted under OQ-002 and OQ-003 |
 | stratum.tar.gz | Framework | GitHub latest over verified HTTPS, structural validation per §8.4. | Accepted D2 and ADR-009–012 |
 | Dash, Bash, ShellCheck, shfmt | Development only, shell harness and static checks | Existing trusted development tools or separately authorized authenticated distribution packages. Record versions. No Bats dependency proposed. | Accepted under OQ-001 |
@@ -327,6 +337,7 @@ remain outside scope.
 | AC-009 | Actual package acquisition, sudo lifecycle and safe retries succeed on disposable Lubuntu. | Authorized VM snapshot, first run, interrupted run, retry and state comparisons | Blocked |
 | AC-010 | Latest published artifact launches the minimal welcome dialog and returns cleanly. | Live VM run with version, status and cleanup evidence | Blocked |
 | AC-011 | Documentation reflects observed limits, independent review completed, blocking findings resolved and maintainer accepts. | Review record and §17.3 | Pending |
+| AC-012 | No package confirmation prompts. Detected Ubuntu VirtualBox guests receive guest utilities before release download. Other hosts are unaffected (FR-006). | Isolated scenarios passed. Confirm actual installation and sharing in VM. | Pending |
 
 ## 13. Decision and Discovery Log
 
@@ -370,6 +381,10 @@ Independent review of the simulation parser change against 8c2dccd found no
 blocking issues. The suggested positive comma-format fixture now checks that
 the simulated installer was reached.
 
+The independent reviewer rechecked the §17.2 extension against 08579de.
+Resolved P1 container misidentification and P2 inaccessible /opt and
+fixture coverage findings. Live package and clipboard validation is pending.
+
 ## 14. Validation Evidence
 
 | ID | Command or Procedure | Environment | Result | Evidence or Notes |
@@ -383,6 +398,8 @@ the simulated installer was reached.
 | VAL-007 | Post-refactor function comment audit, syntax, ShellCheck, shfmt, offline tests and Git whitespace checks | Development workspace | Passed | 46 documented functions across three scripts. All 48 bootstrap scenarios and two additional cleanup guard assertions passed. |
 | VAL-008 | Maintainer screenshot of dependency stage | VM with Ubuntu resolute indexes | Failed | APT refreshed successfully, then bootstrap stopped before package installation. Actual upgrade and removal counts unknown. |
 | VAL-009 | Shell syntax, ShellCheck, shfmt and sh tests/unit/bootstrap.sh | Isolated development | Passed | All 52 cases passed, covering both APT formats, comma compatibility, real change counts in simulated summaries, missing and duplicate summaries. VM retry pending. |
+| VAL-010 | Maintainer screenshot on Ubuntu resolute | Guest VM | Failed | Index refresh and aria2 installation succeeded after a confirmation prompt. Release retrieval returned 404. GitHub API reported no published release. |
+| VAL-011 | Syntax, ShellCheck, shfmt and sh tests/unit/bootstrap.sh | Isolated development | Passed | 61 scenarios. Install flags, guest detection, conflicting installs, missing client, partial state, rerun and 404 diagnostics covered. |
 
 ## 15. Handoff and Remaining Work
 
@@ -396,12 +413,13 @@ Implemented the standalone lifecycle and isolated fixtures. Added user documenta
 
 ### Outstanding Work
 
-Review upstream APT-Fast before privileged use. Complete AC-009–011. AC-002–007 have offline evidence only. The harness substitutes the terminal check, paths, timing, ownership and digest. Live host integration remains unverified. Repeat the dependency stage with the revised script after publication to the feature branch.
+Review upstream APT-Fast before privileged use. Complete AC-009–012. AC-002–007 have offline evidence only. The harness substitutes the terminal check, paths, timing, ownership and digest. Live host integration remains unverified. Repeat with the §17.2 update and verify guest integration before testing the published release.
 
 ### Materially Affected Files
 
 - `bootstrap.sh`, `tests/unit/bootstrap.sh`, `tests/fixtures/bootstrap-command.sh`
 - `tests/integration/bootstrap.md`, `README.md`, `docs/testing.md`, `docs/development-standards.md`
+- `docs/adr/0016-virtualbox-guest-additions.md`, `docs/adr/index.md`, `docs/architecture.md`, `docs/roadmap.md`
 - `docs/contracts/bootstrap.md`, `docs/plans/0002-bootstrapper.md`, `docs/plans/index.md`
 
 ### Current Blockers
@@ -410,7 +428,7 @@ Live validation requires the prerequisites in VAL-004.
 
 ### Last Validation Outcome
 
-Static and isolated regression checks passed. The initial VM attempt stopped at dependency validation (VAL-008). The fix passed offline checks (VAL-009). Full live validation remains outstanding (VAL-004).
+Static and isolated regression checks passed. The VM progressed through dependency installation and stopped at the missing release (VAL-010). The package and VM updates passed offline checks (VAL-011). Full live validation remains outstanding (VAL-004).
 
 ### Recommended Next Action
 
@@ -451,7 +469,7 @@ Implementation must not begin until the required human approval has been obtaine
 
 | Date | Change | Rationale | Approval |
 |---|---|---|---|
-| - | No approved scope changes | - | - |
+| 2026-12-12 | Noninteractive bootstrap installs and automatic Ubuntu Guest Additions on detected VirtualBox guests in bootstrap.sh | Clipboard and file exchange before release availability | Maintainer requested noninteractive installs and explicitly approved automatic detection and scope update. Live execution remains separate. |
 
 ### 17.3 Final Acceptance
 
