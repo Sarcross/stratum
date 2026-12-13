@@ -78,7 +78,7 @@ New contracts should follow the template while adapting the level of detail to t
 
 | Identifier | Component | Document | Status |
 |---|---|---|---|
-| - | No component contracts established | - | - |
+| CONTRACT-BOOTSTRAP | Standalone bootstrapper | [bootstrap.md](bootstrap.md) | Accepted |
 
 Update the register when contracts are introduced or their status changes. The template is not a component contract.
 
