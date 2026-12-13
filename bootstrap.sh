@@ -308,6 +308,24 @@ check_candidate() (
     [ "$matched" = yes ]
 )
 
+# Accept one complete C-locale APT summary. Packages left untouched are
+# harmless. Require zero upgrades and removals in either output format.
+check_install_summary() {
+    traditional='0 upgraded, [0-9]+ newly installed, 0 to remove( and|,) [0-9]+ not upgraded\.'
+    labelled='Upgrading: 0, Installing: [0-9]+, Removing: 0, Not Upgrading: [0-9]+'
+    summary_start='^[[:space:]]*([0-9]+ upgraded,|Upgrading: [0-9]+,)'
+    count=$(grep -Ec "$summary_start" "$workspace/transaction") || count=0
+    if [ "$count" != 1 ]; then
+        report "Expected one APT simulation summary. No packages installed."
+        return 1
+    fi
+    summary=$(grep -E "$summary_start" "$workspace/transaction") || return 1
+    if ! printf '%s\n' "$summary" | grep -Eq "^[[:space:]]*($traditional|$labelled)[[:space:]]*$"; then
+        report "Cannot rule out removals or upgrades. APT reported: $summary"
+        return 1
+    fi
+}
+
 # Check every simulated installation, including dependencies, then verify
 # that the transaction accounts for every requested package in "$@".
 check_transaction() {
@@ -346,11 +364,7 @@ install_missing() {
     [ "$#" -gt 0 ] || return 0
     refresh_indexes || return 1
     LC_ALL=C apt-get -s --no-install-recommends --no-remove install "$@" >"$workspace/transaction" || return 1
-    grep -Eq '^0 upgraded, [0-9]+ newly installed, 0 to remove,' "$workspace/transaction" ||
-        {
-            report "Cannot rule out removals or upgrades"
-            return 1
-        }
+    check_install_summary || return 1
     check_transaction "$@" || return 1
     if [ "$manager" = apt-get ]; then
         administrative apt-get --no-install-recommends --no-remove install "$@" || return 1

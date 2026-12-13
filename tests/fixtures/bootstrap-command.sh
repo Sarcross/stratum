@@ -79,7 +79,24 @@ release a=now
 simulate_apt_get() {
     case "$1" in
     -s)
-        echo '0 upgraded, 1 newly installed, 0 to remove, 0 not upgraded.'
+        case "$scenario" in
+        install_failure) echo '0 upgraded, 1 newly installed, 0 to remove, 5 not upgraded.' ;;
+        upgrade) echo '1 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.' ;;
+        removal) echo '  Upgrading: 0, Installing: 1, Removing: 1, Not Upgrading: 5' ;;
+        unknown_summary) echo 'Unknown simulation format' ;;
+        mixed_summary)
+            echo '0 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.'
+            echo '1 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.'
+            ;;
+        *)
+            if [ "$5" = whiptail ]; then
+                echo 'Summary:'
+                echo '  Upgrading: 0, Installing: 1, Removing: 0, Not Upgrading: 5'
+            else
+                echo '0 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.'
+            fi
+            ;;
+        esac
         echo "Inst $5 (1.0 Ubuntu:noble [amd64])"
         ;;
     --error-on=any) [ "$scenario" != update_failure ] ;;

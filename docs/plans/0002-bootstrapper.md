@@ -339,6 +339,7 @@ remain outside scope.
 | 2026-12-12 | Implement stages 1–4 with conservative GNU archive and host checks | Reject ambiguous names and unsupported policy layouts | Limit initial targets to Ubuntu and Debian IDs with release codenames and standard paths. Archive names use ASCII letters, digits, dot, slash, underscore, plus and hyphen. | Within D1–D2 |
 | 2026-12-12 | Stop on unexpected APT-Fast cache contents | Avoid deleting files of uncertain origin | Interrupted downloads may need manual resolution. | Within D4 |
 | 2026-12-12 | Refactor for intermediate shell readers and document every function | Maintainer request | Simplify control flow in the script and tests and update development standards §15. No contract changes. | Requested by maintainer |
+| 2026-12-12 | VM stopped after APT index refresh at the dependency simulation check | The original fixture and parser assumed a comma after the removal count. [APT source](https://github.com/Debian/apt/blob/main/apt-private/private-output.cc#L896-L908) also shows traditional and labeled forms. The VM summary was unavailable. | Recognize complete safe summaries, retain transaction checks and display rejected counts. Confirm on the VM. | Within FR-003 |
 
 ### Review Findings
 
@@ -365,6 +366,10 @@ workspace or staging filename. Two P3 findings concerned missing details in
 comments. The comments now explain the unsafe-setting diagnostic argument
 and the test runner's change of working directory. The independent reviewer confirmed all three fixes.
 
+Independent review of the simulation parser change against 8c2dccd found no
+blocking issues. The suggested positive comma-format fixture now checks that
+the simulated installer was reached.
+
 ## 14. Validation Evidence
 
 | ID | Command or Procedure | Environment | Result | Evidence or Notes |
@@ -376,6 +381,8 @@ and the test runner's change of working directory. The independent reviewer conf
 | VAL-006 | sh tests/unit/bootstrap.sh | Offline, Dash and /bin/sh, GNU tar 1.35 | Passed | 48 scenarios including helper termination, signals, held packages, source failures, malicious archives and substituted workspace. No actual sudo, package changes or network. |
 | VAL-004 | AC-009–010 | Disposable Lubuntu | Blocked | Target and execution authorization pending. M4 and published asset needed for AC-010. |
 | VAL-007 | Post-refactor function comment audit, syntax, ShellCheck, shfmt, offline tests and Git whitespace checks | Development workspace | Passed | 46 documented functions across three scripts. All 48 bootstrap scenarios and two additional cleanup guard assertions passed. |
+| VAL-008 | Maintainer screenshot of dependency stage | VM with Ubuntu resolute indexes | Failed | APT refreshed successfully, then bootstrap stopped before package installation. Actual upgrade and removal counts unknown. |
+| VAL-009 | Shell syntax, ShellCheck, shfmt and sh tests/unit/bootstrap.sh | Isolated development | Passed | All 52 cases passed, covering both APT formats, comma compatibility, real change counts in simulated summaries, missing and duplicate summaries. VM retry pending. |
 
 ## 15. Handoff and Remaining Work
 
@@ -389,7 +396,7 @@ Implemented the standalone lifecycle and isolated fixtures. Added user documenta
 
 ### Outstanding Work
 
-Review upstream APT-Fast before privileged use. Complete AC-009–011. AC-002–007 have offline evidence only. The harness substitutes the terminal check, paths, timing, ownership and digest. Live host integration remains unverified.
+Review upstream APT-Fast before privileged use. Complete AC-009–011. AC-002–007 have offline evidence only. The harness substitutes the terminal check, paths, timing, ownership and digest. Live host integration remains unverified. Repeat the dependency stage with the revised script after publication to the feature branch.
 
 ### Materially Affected Files
 
@@ -403,7 +410,7 @@ Live validation requires the prerequisites in VAL-004.
 
 ### Last Validation Outcome
 
-Static and isolated regression checks passed. Live validation is blocked (VAL-004).
+Static and isolated regression checks passed. The initial VM attempt stopped at dependency validation (VAL-008). The fix passed offline checks (VAL-009). Full live validation remains outstanding (VAL-004).
 
 ### Recommended Next Action
 

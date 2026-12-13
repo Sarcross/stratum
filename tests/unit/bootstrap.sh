@@ -155,9 +155,19 @@ run_case missing_origin 1
 run_case wrong_candidate 1
 repository=Other run_case wrong_origin 1
 run_case update_failure 1
+
+# Unsafe or ambiguous simulations must stop before the first package change.
+for preview in upgrade removal unknown_summary mixed_summary; do
+    run_case "$preview" 1
+    grep -q 'APT' err
+    [ ! -e curl ]
+done
 run_case tampered 1
+[ -f curl ]
 [ ! -e host/etc/apt-fast.conf ]
 run_case install_failure 1
+# The comma-separated summary passed policy checks before the simulated failure.
+grep -q '^sudo -n env ' events
 run_case success 0
 cp host/etc/apt-fast.conf saved
 runner=/bin/sh
