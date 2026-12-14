@@ -26,6 +26,7 @@ the project's architectural evolution.
 | [ADR-013](0013-apt-fast-package-acquisition.md) | APT-Fast package acquisition | Accepted |
 | [ADR-014](0014-whiptail-terminal-interface.md) | Whiptail terminal interface | Accepted |
 | [ADR-015](0015-sudo-authorization-lifecycle.md) | Sudo authorization lifecycle | Accepted |
+| [ADR-016](0016-virtualbox-guest-additions.md) | VirtualBox Guest Additions during bootstrap | Accepted |
 
 ## ADR Format
 

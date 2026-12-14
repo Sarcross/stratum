@@ -6,7 +6,11 @@ Stratum is a modular provisioning framework designed to simplify the installatio
 
 ## Project Status
 
-Stratum is currently in early development. The initial release, v0.1.0, will establish and validate the fundamental architecture, bootstrap process, release distribution mechanism, and provisioning execution lifecycle.
+The standalone bootstrapper is implemented and [accepted](docs/plans/0002-bootstrapper.md).
+Testing on a Lubuntu VirtualBox guest confirmed package installation,
+clipboard and file transfers, and retries after interruption. Automatic
+display resizing was inconsistent. The v0.1.0 end-to-end run still requires
+the minimal provisioning entry point and a published release archive.
 
 ## Objectives
 
@@ -64,11 +68,50 @@ Each published release will contain a gzip-compressed tar archive with the follo
 
     stratum.tar.gz
 
-The standalone bootstrapper will retrieve the latest published release automatically.
+The standalone bootstrapper requests the latest published release automatically.
 
 ## Installation
 
-Installation instructions will be provided once the initial bootstrap implementation and release distribution mechanism have been validated.
+[bootstrap.sh](bootstrap.sh) is available for M2 testing. The last live run
+stopped at HTTP 404 because the release archive was unavailable.
+Do not run it on the WSL development host. See the
+[disposable Lubuntu procedure](tests/integration/bootstrap.md).
+
+On an authorized disposable target, a standard user with a terminal and
+sudo access can run `sh /path/to/bootstrap.sh` without arguments or a checkout.
+The script checks Debian or Ubuntu identity and release metadata, requires
+native APT, dpkg and common GNU utilities, and rejects direct root execution.
+Other distribution identifiers are currently unsupported.
+
+Bootstrap can update package indexes, install dependencies including
+Whiptail and leave persistent changes even if a later step fails. It installs
+a [pinned APT-Fast executable](docs/plans/0002-bootstrapper.md#92-external-dependencies)
+at `/usr/local/bin/apt-fast`, with `/etc/apt-fast.conf` and a private
+`/var/cache/apt-fast-stratum/` directory. Updates require explicit review.
+Existing third-party repositories, unrecognized configurations, conflicting
+binaries and interrupted package operations can prevent startup. Inspect
+the reported stage and resolve conflicts manually before retrying. Preserve
+existing user files and never remove active package manager locks.
+
+After initial sudo authentication, checked package transactions run without
+APT or debconf prompts. On detected Ubuntu VirtualBox guests, bootstrap
+installs `virtualbox-guest-utils` and `virtualbox-guest-x11` before downloading
+Stratum. It preserves existing Oracle ISO installations under
+`/opt/VBoxGuestAdditions-*`. Guest packages remain installed if GitHub returns
+404 because the latest release or its archive is missing.
+
+Restart the guest if needed. In the VirtualBox VM window, choose
+**Devices → Shared Clipboard** and select the required direction. Enable
+clipboard file transfers where supported, or configure a shared folder.
+The bootstrapper leaves host settings and group membership unchanged.
+See [VirtualBox Guest Additions](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/guestadditions.html).
+
+The latest GitHub release is checked over HTTPS and inspected structurally.
+These checks do not independently authenticate the publisher. A missing
+or invalid release stops provisioning. The framework runs as the invoking
+user and its exit status is preserved. Check stderr for separate cleanup
+warnings. Temporary authorization refresh ends with the run. Host sudo
+policy determines how long cached credentials remain valid.
 
 ## Documentation
 

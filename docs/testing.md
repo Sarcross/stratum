@@ -98,6 +98,35 @@ execution lifecycle.
 - Framework Execution
 - Cleanup
 
+### Offline bootstrap checks
+
+From the repository root as an ordinary user, run the following checks.
+
+```sh
+for file in bootstrap.sh tests/unit/bootstrap.sh tests/fixtures/bootstrap-command.sh
+do
+    sh -n "$file" && dash -n "$file" || exit 1
+    shellcheck -s sh "$file" || exit 1
+    shfmt -ln posix -i 4 -d "$file" || exit 1
+done
+sh tests/unit/bootstrap.sh
+```
+
+The shell harness copies the standalone script into a private temporary
+directory and substitutes target paths, a fixture digest, a short refresh
+interval and simulated host checks in the copy. It runs outside the checkout
+with an allowlist of local commands. The dispatcher simulates sudo, APT,
+network responses and ownership. The tests build local archives with GNU
+tar and gzip, run an inert setup script and check status, cleanup and
+re-execution. They need a non-root user, GNU coreutils, standard text tools,
+findutils, Dash, Bash, tar and gzip. No live dependency or release is fetched.
+
+Real terminal, authentication, package and HTTPS behaviour require the
+[disposable Lubuntu procedure](../tests/integration/bootstrap.md).
+[PLAN-0002 §14](plans/0002-bootstrapper.md#14-validation-evidence) records
+the implementation results. Use the [M2 follow-up](../tests/integration/bootstrap.md#remaining-m2-checks)
+for outstanding checks and subsequent live evidence.
+
 ## 10. Provisioning Module Validation
 
 Each provisioning module should have validation appropriate
