@@ -6,7 +6,11 @@ Stratum is a modular provisioning framework designed to simplify the installatio
 
 ## Project Status
 
-Stratum is currently in early development. The initial release, v0.1.0, will establish and validate the fundamental architecture, bootstrap process, release distribution mechanism, and provisioning execution lifecycle.
+The standalone bootstrapper is implemented and [accepted](docs/plans/0002-bootstrapper.md).
+Testing on a Lubuntu VirtualBox guest confirmed package installation,
+clipboard and file transfers, and retries after interruption. Automatic
+display resizing was inconsistent. The v0.1.0 end-to-end run still requires
+the minimal provisioning entry point and a published release archive.
 
 ## Objectives
 
@@ -64,12 +68,12 @@ Each published release will contain a gzip-compressed tar archive with the follo
 
     stratum.tar.gz
 
-The standalone bootstrapper will retrieve the latest published release automatically.
+The standalone bootstrapper requests the latest published release automatically.
 
 ## Installation
 
-A development version of [bootstrap.sh](bootstrap.sh) is available for M2
-testing. Live provisioning and release distribution remain unvalidated.
+[bootstrap.sh](bootstrap.sh) is available for M2 testing. The last live run
+stopped at HTTP 404 because the release archive was unavailable.
 Do not run it on the WSL development host. See the
 [disposable Lubuntu procedure](tests/integration/bootstrap.md).
 

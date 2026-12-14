@@ -7,11 +7,11 @@
 | Contract Identifier | CONTRACT-BOOTSTRAP |
 | Component | Standalone bootstrapper (`bootstrap.sh`) |
 | Status | Accepted |
-| Implementation Status | In Progress |
+| Implementation Status | Implemented, M2 validation pending |
 | Issue | [#3](https://github.com/Sarcross/stratum/issues/3) |
 | Milestone and release | M2, v0.1.0 |
 | Created | 2026-12-12 |
-| Last Updated | 2026-12-12 |
+| Last Updated | 2026-12-13 |
 
 ## 2. Purpose
 
@@ -249,7 +249,11 @@ are visible. Completed package changes may persist. Automatic rollback is
 outside this contract. Forced termination such as SIGKILL or power loss
 can prevent cleanup.
 
-### 15.3 Verification required for implementation acceptance
+### 15.3 Verification for implementation and milestone acceptance
+
+The maintainer accepted PLAN-0002 on 2026-12-13 and assigned the remaining
+live checks to the [M2 follow-up](../../tests/integration/bootstrap.md#remaining-m2-checks).
+All of the following evidence is required before final milestone acceptance.
 
 - Run POSIX syntax, ShellCheck and formatting checks. Execute the script
   outside the checkout under a POSIX shell.
@@ -277,11 +281,10 @@ can prevent cleanup.
 
 | Plan | Scope | Status |
 |---|---|---|
-| [PLAN-0002](../plans/0002-bootstrapper.md) | M2 bootstrapper | In Progress |
+| [PLAN-0002](../plans/0002-bootstrapper.md) | M2 bootstrapper | Accepted |
 
-Planning must settle external source verification, package detection,
-refresh timing, concurrency defaults and validation techniques within the
-accepted contract. Contract acceptance does not authorize implementation.
+PLAN-0002 records the approved dependency sources, verification methods,
+implementation decisions and validation evidence.
 
 ## 18. Change History
 
@@ -289,6 +292,7 @@ accepted contract. Contract acceptance does not authorize implementation.
 |---|---|---|---|
 | 2026-12-12 | Initial contract | Define M2 behaviour for Issue #3 | Accepted by the maintainer |
 | 2026-12-12 | Noninteractive package installation and VirtualBox guest support | Enable VM iteration before release retrieval | Maintainer scope approval |
+| 2026-12-13 | Assign outstanding live verification to M2 | Separate implementation and milestone acceptance without changing runtime requirements | Maintainer approval, PLAN-0002 §17.2 |
 
 ## 19. Acceptance Record
 

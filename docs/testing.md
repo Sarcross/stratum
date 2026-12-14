@@ -122,7 +122,10 @@ re-execution. They need a non-root user, GNU coreutils, standard text tools,
 findutils, Dash, Bash, tar and gzip. No live dependency or release is fetched.
 
 Real terminal, authentication, package and HTTPS behaviour require the
-[separate disposable Lubuntu procedure](../tests/integration/bootstrap.md).
+[disposable Lubuntu procedure](../tests/integration/bootstrap.md).
+[PLAN-0002 §14](plans/0002-bootstrapper.md#14-validation-evidence) records
+the implementation results. Use the [M2 follow-up](../tests/integration/bootstrap.md#remaining-m2-checks)
+for outstanding checks and subsequent live evidence.
 
 ## 10. Provisioning Module Validation
 

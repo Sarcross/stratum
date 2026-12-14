@@ -261,8 +261,9 @@ required:
 | whiptail | Terminal user interface |
 | virtualbox-guest-utils, virtualbox-guest-x11 | [Ubuntu VirtualBox guest integration](adr/0016-virtualbox-guest-additions.md) |
 
-The exact dependency detection and installation procedures will
-be determined during implementation.
+[PLAN-0002](plans/0002-bootstrapper.md) records the implemented dependency
+checks and installation policy. The [M2 follow-up](../tests/integration/bootstrap.md#remaining-m2-checks)
+tracks the remaining live validation.
 
 Git, Python, Node.js, and other development runtimes are not
 initial bootstrap requirements.

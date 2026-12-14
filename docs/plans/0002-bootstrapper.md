@@ -5,13 +5,13 @@
 | Field | Value |
 |---|---|
 | Plan Identifier | PLAN-0002 |
-| Status | In Progress |
+| Status | Accepted |
 | GitHub Issue | [#3](https://github.com/Sarcross/stratum/issues/3) |
 | Milestone | M2 — Bootstrapper |
 | Target Release | v0.1.0 |
 | Component | [CONTRACT-BOOTSTRAP](../contracts/bootstrap.md) (Accepted) |
 | Created | 2026-12-12 |
-| Last Updated | 2026-12-12 |
+| Last Updated | 2026-12-13 |
 
 ## 2. Objective
 
@@ -29,11 +29,11 @@ and recover predictably from failure. Demonstrate the lifecycle on Lubuntu.
 
 ## 4. Current Context
 
-At planning time the working tree contains the accepted contract and register
-on `feature/standalone-bootstrapper`. There is no bootstrap script, test
-harness, framework entry point or packaging implementation. The register
-contains only accepted PLAN-0001. WSL is for isolated development. Dash is
-available locally. ShellCheck, shfmt and Bats were absent from PATH.
+The maintainer accepted the bootstrap implementation at `f95fa31` on
+2026-12-13. The initial repository had no executable entry point or shell
+test harness. The standalone bootstrapper and isolated tests are now
+implemented. The [M2 follow-up](../../tests/integration/bootstrap.md#remaining-m2-checks)
+owns the remaining live checks under the scope decision in §17.2.
 
 ## 5. Scope
 
@@ -90,8 +90,8 @@ Record the exact VM release, architecture, shell and tool versions tested.
 
 | ID | Assumption | Impact if Incorrect | Status |
 |---|---|---|---|
-| AS-001 | The target's authenticated distribution repositories provide §9.2 packages and its sudo policy permits refresh. | Report the failed capability and stop as specified by D3. | VM validation pending |
-| AS-002 | The target archive tools can expose effective paths and types unambiguously. | Block extraction and revisit the approach if the fixture tests cannot establish this. | Prototype pending |
+| AS-001 | The target's authenticated distribution repositories provide §9.2 packages and its sudo policy permits refresh. | Report the failed capability and stop as specified by D3. | Package acquisition observed. Long-running refresh still needs VM evidence. |
+| AS-002 | The target archive tools can expose effective paths and types unambiguously. | Block extraction and revisit the approach if the fixture tests cannot establish this. | GNU tar fixtures passed (VAL-022). Published archive pending. |
 | AS-003 | M4 and the published artifact will implement D2. | Final end-to-end acceptance remains blocked. | External dependency |
 
 ### 7.2 Open Questions
@@ -214,7 +214,7 @@ logs and installed state. Apply §11 even if one cleanup action fails.
 | 2 | Authorization supervision, signal handling and simulated child lifecycle | Implemented, offline checks passed |
 | 3 | Package inventory, dependency verification, APT-Fast configuration and retry tests | Implemented, offline checks passed |
 | 4 | HTTPS acquisition, real archive fixtures, handoff and full simulated lifecycle | Implemented, offline checks passed |
-| 5 | Static checks, documentation, authorized VM recovery and release demonstration, independent review | In progress |
+| 5 | Static checks, documentation, authorized VM recovery and release demonstration, independent review | Implementation and review complete. Remaining live evidence transferred to M2 (§17.2). |
 
 ## 9. Dependencies
 
@@ -324,20 +324,25 @@ remain outside scope.
 
 ## 12. Acceptance Criteria
 
+The table records the evidence available at implementation acceptance.
+Under §17.2, pending and blocked checks remain required for M2. Their
+[follow-up checklist](../../tests/integration/bootstrap.md#remaining-m2-checks)
+preserves the original criterion identifiers.
+
 | ID | Criterion | Verification Method | Status |
 |---|---|---|---|
 | AC-001 | Standalone invocation works outside the checkout and rejects invalid hosts, users, terminals and arguments before changes (FR-001). | Dash and sh fixtures with ordered call trace | Satisfied |
-| AC-002 | Authentication denial, helper loss on both sides of launch and normal completion obey D3 without background prompts or leaked processes (FR-002). | Timed doubles and VM process checks | Pending |
-| AC-003 | Missing dependencies are established in order. Trust failures and altered bytes stop use. Native APT is preserved (FR-003). | Package doubles, digest fixtures and VM transaction evidence | Pending |
-| AC-004 | Compatible state survives retries. Conflicting files, injected settings and partial failures cause no overwrite or duplicate configuration (D4). | Before/after snapshots, repeated clean and interrupted runs | Pending |
-| AC-005 | HTTPS-only latest retrieval rejects TLS errors, downgrade redirects, HTTP failures and truncation (FR-004). | Assert curl arguments and simulate each outcome | Pending |
-| AC-006 | Unsafe archives and invalid handoffs never run. No writes escape the workspace (FR-004). | Real tar fixtures including long paths, extended headers, traversal, links, duplicate names, special entries, malformed streams and external sentinels | Pending |
-| AC-007 | Valid handoff runs once as caller with terminal access. Status, signals, cancellation and cleanup follow D5 (FR-005). | Simulated child returning zero and nonzero, signal and cleanup fault injection, process and file assertions | Pending |
+| AC-002 | Authentication denial, helper loss on both sides of launch and normal completion obey D3 without background prompts or leaked processes (FR-002). | Isolated denial, refresh loss and helper checks passed. Live process evidence remains with M2. | Pending |
+| AC-003 | Missing dependencies are established in order. Trust failures and altered bytes stop use. Native APT is preserved (FR-003). | VM installs and offline rejection tests passed. Confirm native APT and repository state in M2. | Pending |
+| AC-004 | Compatible state survives retries. Conflicting files, injected settings and partial failures cause no overwrite or duplicate configuration (D4). | Fixture comparisons, retry and clean package audit passed. Capture configuration comparisons in M2. | Pending |
+| AC-005 | HTTPS-only latest retrieval rejects TLS errors, downgrade redirects, HTTP failures and truncation (FR-004). | Curl flag assertions and simulated transfer failures (VAL-022), live 404 (VAL-014). | Satisfied |
+| AC-006 | Unsafe archives and invalid handoffs never run. No writes escape the workspace (FR-004). | Real GNU tar fixtures and extraction sentinel checks (VAL-022). | Satisfied |
+| AC-007 | Valid handoff runs once as caller with terminal access. Status, signals, cancellation and cleanup follow D5 (FR-005). | Isolated child, signal and cleanup checks passed. Live terminal and status evidence remains with M2. | Pending |
 | AC-008 | Syntax, static analysis, formatting and offline tests pass (NFR-001–003). | sh -n, dash -n, shellcheck -s sh and shfmt -ln posix -i 4 -d on bootstrap.sh, appropriate checks for tests and shell runner | Satisfied |
-| AC-009 | Actual package acquisition, sudo lifecycle and safe retries succeed on disposable Lubuntu. | Authorized VM snapshot, first run, interrupted run, retry and state comparisons | Blocked |
+| AC-009 | Actual package acquisition, sudo lifecycle and safe retries succeed on disposable Lubuntu. | Interrupts and retries observed (VAL-015–016). Verify exit status, helper and workspace cleanup, and configuration preservation. | Pending |
 | AC-010 | Latest published artifact launches the minimal welcome dialog and returns cleanly. | Live VM run with version, status and cleanup evidence | Blocked |
-| AC-011 | Documentation reflects observed limits, independent review completed, blocking findings resolved and maintainer accepts. | Review record and §17.3 | Pending |
-| AC-012 | No package confirmation prompts. Detected Ubuntu VirtualBox guests receive guest utilities before release download. Other hosts are unaffected (FR-006). | Isolated scenarios passed. Confirm actual installation and sharing in VM. | Pending |
+| AC-011 | Documentation reflects observed limits, independent review completed, blocking findings resolved and maintainer accepts. | Independent review in §13, documentation checks and maintainer acceptance in §17.3. | Satisfied |
+| AC-012 | No package confirmation prompts. Detected Ubuntu VirtualBox guests receive guest utilities before release download. Other hosts are unaffected (FR-006). | VM installation and working clipboard and file transfers reported (VAL-012, VAL-017). Other hosts covered by isolated tests (VAL-011). | Satisfied |
 
 ## 13. Decision and Discovery Log
 
@@ -383,7 +388,7 @@ the simulated installer was reached.
 
 The independent reviewer rechecked the §17.2 extension against 08579de.
 Resolved P1 container misidentification and P2 inaccessible /opt and
-fixture coverage findings. Live package and clipboard validation is pending.
+fixture coverage findings. See VAL-012–013 for subsequent VM observations.
 
 ## 14. Validation Evidence
 
@@ -400,20 +405,37 @@ fixture coverage findings. Live package and clipboard validation is pending.
 | VAL-009 | Shell syntax, ShellCheck, shfmt and sh tests/unit/bootstrap.sh | Isolated development | Passed | All 52 cases passed, covering both APT formats, comma compatibility, real change counts in simulated summaries, missing and duplicate summaries. VM retry pending. |
 | VAL-010 | Maintainer screenshot on Ubuntu resolute | Guest VM | Failed | Index refresh and aria2 installation succeeded after a confirmation prompt. Release retrieval returned 404. GitHub API reported no published release. |
 | VAL-011 | Syntax, ShellCheck, shfmt and sh tests/unit/bootstrap.sh | Isolated development | Passed | 61 scenarios. Install flags, guest detection, conflicting installs, missing client, partial state, rerun and 404 diagnostics covered. |
+| VAL-012 | Maintainer installation screenshot and resize check, 2026-12-13 | Lubuntu VirtualBox guest | Passed | Ubuntu configured virtualbox-guest-utils and virtualbox-guest-x11 7.2.6-dfsg-4 before the release 404. After reboot and enabling Auto-resize Guest Display, the desktop resized successfully. |
+| VAL-013 | Maintainer reran ./bootstrap.sh after reboot, 2026-12-13 | Same guest | Passed | After sudo authentication the script recognized VirtualBox and reached release retrieval without visible APT updates, installs or package prompts. This verifies reuse through the dependency stage on this guest. |
+| VAL-014 | Latest release retrieval on retry | Same guest | Blocked | GitHub returned HTTP 404 for stratum.tar.gz. The script reported the missing asset and returned to the shell. Framework launch and exit status were not verified. |
+| VAL-015 | Maintainer Ctrl+C tests during index refresh, after downloads and at guest detection, 2026-12-13 | Lubuntu VirtualBox guest | Passed | Each shown interruption returned to the shell. A retry reused downloaded archives and configured aria2. No exit codes or cleanup inspection captured. |
+| VAL-016 | Ctrl+C during Guest Additions configuration and subsequent retry | Same guest | Passed | Setup and trigger processing continued after visible Ctrl+C input. Bootstrap stopped before release retrieval. The retry passed package and executable checks without reinstalling and reached the known 404. This verifies recovery to the download stage only. |
+| VAL-017 | Maintainer desktop integration checks | Same guest | Passed | Clipboard and file transfers work. |
+| VAL-018 | Repeat automatic display resizing | Same guest | Failed | Previously worked after reboot and enabling auto-resize. Later reported unavailable. Cause and reproducibility unknown. Track separately from package installation and AC-012. |
+| VAL-019 | Send INT to a waiting Dash parent from a short-lived foreground child | Development shell | Passed | The child finished before the handler ran. This isolated example does not establish signal delivery to the guest package manager. |
+| VAL-020 | Maintainer ran `dpkg --audit` after interruption, 2026-12-13 | Lubuntu VM | Passed | No package inconsistencies reported. The interrupted command’s exit code and cleanup were not captured. |
+| VAL-021 | Maintainer ran `pgrep -ai vbox` | Same guest | Passed | VBoxService and VBoxClient processes for clipboard, seamless, drag and drop, and VMSVGA were visible. Process presence does not establish reliable resizing (VAL-018). |
+| VAL-022 | Closeout rerun at f95fa31 on 2026-12-13 | Isolated development | Passed | All 61 offline cases passed. sh and dash syntax checks, ShellCheck and shfmt passed for all three scripts. No live provisioning performed by the agent. |
 
 ## 15. Handoff and Remaining Work
 
 ### Current Implementation State
 
-Stages 1–4 implemented against c26b5ac. Stage 5 remains in progress.
+The maintainer accepted the implementation, tests and documentation on
+2026-12-13. The accepted code baseline is `f95fa31`.
 
 ### Completed Work
 
-Implemented the standalone lifecycle and isolated fixtures. Added user documentation and a VM procedure. Addressed independent review findings and refactored the shell code for intermediate readers.
+The standalone bootstrapper passed isolated validation and independent
+review. The Lubuntu VM demonstrated package installation, Guest Additions,
+clipboard and file exchange, and retries after interruption. The package
+audit returned no findings. Display resizing worked once and later failed.
 
 ### Outstanding Work
 
-Review upstream APT-Fast before privileged use. Complete AC-009–012. AC-002–007 have offline evidence only. The harness substitutes the terminal check, paths, timing, ownership and digest. Live host integration remains unverified. Repeat with the §17.2 update and verify guest integration before testing the published release.
+Complete the [remaining M2 checks](../../tests/integration/bootstrap.md#remaining-m2-checks)
+before milestone acceptance. Record new evidence with that follow-up.
+This plan preserves the results available on the acceptance date.
 
 ### Materially Affected Files
 
@@ -424,32 +446,29 @@ Review upstream APT-Fast before privileged use. Complete AC-009–012. AC-002–
 
 ### Current Blockers
 
-Live validation requires the prerequisites in VAL-004.
+The M4 entry point and a published D2-compatible archive are required for
+AC-010. Review the upstream executable and obtain authorization before
+further privileged VM testing.
 
 ### Last Validation Outcome
 
-Static and isolated regression checks passed. The VM progressed through dependency installation and stopped at the missing release (VAL-010). The package and VM updates passed offline checks (VAL-011). Full live validation remains outstanding (VAL-004).
+See VAL-020–022 for the package audit, guest processes and offline rerun.
 
 ### Recommended Next Action
 
-Review the pinned upstream executable before privileged use and obtain separate authorization for the disposable Lubuntu procedure. Keep release acceptance blocked until M4 and the published asset are available.
+Collect the remaining VM evidence independently of release publication.
+Coordinate M4 and initial packaging for the live handoff.
 
 ## 16. Definition of Done
 
-- [ ] Approved implementation scope satisfied
-- [ ] Applicable architectural decisions respected
-- [ ] Development standards followed
-- [x] Relevant tests developed alongside implementation
-- [x] Required automated validation passed
-- [ ] Safe re-execution considered and tested where applicable
-- [x] Affected documentation updated
-- [x] Implementation plan updated with observed results
-- [x] Independent review completed
-- [x] Blocking review findings resolved
-- [ ] Required integration testing completed
-- [ ] Human approval obtained
+- [x] Implement the approved scope and maintain the contract and documentation.
+- [x] Apply the architectural decisions and development standards.
+- [x] Develop and pass automated tests alongside the implementation.
+- [x] Exercise safe retries and record the observed limits of VM testing.
+- [x] Complete independent review and resolve blocking findings.
+- [x] Record maintainer acceptance and transfer outstanding integration checks to M2.
 
-All items apply.
+Full live validation remains a milestone requirement under §17.2.
 
 ## 17. Approval and Acceptance Record
 
@@ -470,14 +489,15 @@ Implementation must not begin until the required human approval has been obtaine
 | Date | Change | Rationale | Approval |
 |---|---|---|---|
 | 2026-12-12 | Noninteractive bootstrap installs and automatic Ubuntu Guest Additions on detected VirtualBox guests in bootstrap.sh | Clipboard and file exchange before release availability | Maintainer requested noninteractive installs and explicitly approved automatic detection and scope update. Live execution remains separate. |
+| 2026-12-13 | Separate implementation acceptance from the remaining live checks in §12. | Preserve M2 and release requirements while closing the implemented work. | Maintainer explicitly accepted the bootstrap implementation and transferred remaining validation to the M2 follow-up before milestone acceptance. |
 
 ### 17.3 Final Acceptance
 
 | Field | Value |
 |---|---|
-| Status | Pending |
-| Accepted By | Not accepted |
-| Acceptance Date | Not accepted |
-| Outstanding Conditions | Not evaluated |
+| Status | Accepted |
+| Accepted By | Project maintainer |
+| Acceptance Date | 2026-12-13 |
+| Outstanding Conditions | None for PLAN-0002. M2 remains open under §17.2. |
 
-Final acceptance remains the responsibility of the human maintainer.
+The maintainer retains final M2 and release acceptance authority.

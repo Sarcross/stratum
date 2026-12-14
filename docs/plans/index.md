@@ -52,7 +52,7 @@ New plans should follow the template while adapting the level of detail to the c
 | ID | Title | Issue | Milestone | Status |
 |---|---|---|---|---|
 | [PLAN-0001](0001-repository-local-codex-skills.md) | Migrate reusable prompts to repository-local Codex skills | — | — | Accepted |
-| [PLAN-0002](0002-bootstrapper.md) | Standalone POSIX-compatible bootstrapper | [#3](https://github.com/Sarcross/stratum/issues/3) | M2 | In Progress |
+| [PLAN-0002](0002-bootstrapper.md) | Standalone POSIX-compatible bootstrapper | [#3](https://github.com/Sarcross/stratum/issues/3) | M2 | Accepted |
 
 Update this register when plans are created or their status changes.
 

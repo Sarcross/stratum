@@ -1,10 +1,37 @@
 # M2 disposable Lubuntu validation
 
-Full validation remains pending. PLAN-0002 records partial VM observations. Never provision the development host.
-Obtain maintainer authorization for the named disposable VM and its package,
-network and system changes. Review the pinned [APT-Fast source and configuration
-policy](../../docs/plans/0002-bootstrapper.md#92-external-dependencies) before
-privileged use. Resolve blocking review findings first.
+The maintainer accepted [PLAN-0002](../../docs/plans/0002-bootstrapper.md)
+on 2026-12-13. This procedure tracks the remaining release and VM evidence
+required for M2. Use the existing results in PLAN-0002 §14 as the baseline.
+
+## Remaining M2 checks
+
+- [ ] **AC-002 and AC-009** — Capture sudo denial and refresh behaviour.
+  Compare helper processes and private workspaces before and after success,
+  failure and cancellation. Check that no run-owned resources remain.
+- [ ] **AC-003 and AC-004** — Compare APT sources, native tools, package
+  state and APT-Fast configuration before and after a retry. Confirm no
+  duplicate settings or unintended changes. The prior audit reported no issues.
+- [ ] **AC-007 and AC-009** — Capture the status immediately after a
+  controlled Ctrl+C during retrieval using `echo "$?"`. Expect 130 before
+  launch. After launch compare the observed child and parent statuses.
+  Verify the terminal remains usable. Avoid interrupting dpkg writes.
+- [ ] **AC-010** — With the M4 entry point and authorized published asset,
+  verify the actual latest download, extraction, interactive welcome dialog,
+  cancellation, cleanup and exit status.
+- [ ] Record evidence below and obtain explicit M2 acceptance.
+
+Track intermittent resizing separately. If reproduced, record the host
+VirtualBox version, guest display controller and desktop session. Clipboard
+and file exchange already passed. Running VMSVGA clients alone do not
+establish that the screen resizes.
+
+## Procedure
+
+Never provision the development host. Obtain maintainer authorization for
+the named disposable VM and its package, network and system changes.
+Review the [pinned APT-Fast source](../../docs/plans/0002-bootstrapper.md#92-external-dependencies)
+before privileged use. Resolve blocking review findings first.
 
 1. Snapshot a clean Lubuntu guest. Record its release, architecture, shell,
    sudo policy, tool versions, package sources and existing configuration.
@@ -36,5 +63,17 @@ privileged use. Resolve blocking review findings first.
    statuses. Check cleanup separately even on success. If no release exists,
    record this check as blocked.
 6. Record commands, target identity, package versions, release version,
-   results, limitations and sanitized evidence in PLAN-0002 §14. Restore
+   results, limitations and sanitized evidence in the follow-up record below. Restore
    the guest snapshot under the authorized test procedure.
+
+## Follow-up record
+
+Use the [testing result classifications](../../docs/testing.md#17-validation-evidence).
+Include the date, revision, target, commands, observations and any limitations.
+
+| Criteria | Result | Evidence or reason |
+|---|---|---|
+| AC-002–004, AC-007, AC-009 | Not Run | Outstanding comparisons and live status checks only. Prior results are recorded in PLAN-0002 §14. |
+| AC-010 | Blocked | M4 and the published archive are required. |
+
+Milestone acceptance remains pending.

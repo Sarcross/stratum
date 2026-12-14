@@ -38,11 +38,11 @@ Milestone completion requires human acceptance. Agents may report observed progr
 
 ## 4. Current Project Status
 
-- The current development target is v0.1.0
-- The initial architectural decisions have been established
-- The repository foundation and development governance documentation have been created
-- Agentic development readiness is being established before executable frameworkimplementation begins.
-- No executable provisioning functionality has been validated or released
+- The current development target is v0.1.0.
+- M0, M1 and M1.1 are complete.
+- The maintainer accepted [PLAN-0002](plans/0002-bootstrapper.md) on 2026-12-13.
+- The bootstrapper passed offline tests and partial Lubuntu integration testing.
+- M2 remains open for [live validation](../tests/integration/bootstrap.md#remaining-m2-checks), including the M4 welcome dialog and initial release archive.
 
 ## 6. Milestone Register
 
@@ -51,7 +51,7 @@ Milestone completion requires human acceptance. Agents may report observed progr
 | M0 | Architecture and decision records | Complete |
 | M1 | Repository foundation | Complete |
 | M1.1 | Agentic development readiness | Complete |
-| M2 | Bootstrapper | Planned |
+| M2 | Bootstrapper | In Progress |
 | M3 | Shared libraries | Planned |
 | M4 | Provisioning orchestrator | Planned |
 | M5 | Functional provisioning modules | Planned |
@@ -195,14 +195,18 @@ execute the Stratum provisioning framework.
 - Safe re-execution has been evaluated.
 - Independent review has been completed.
 
-Final end-to-end acceptance also depends on the availability
-of the initial provisioning entry point and release artifact.
+#### Validation remaining after PLAN-0002
+
+The implementation is accepted. Complete the [M2 checklist](../tests/integration/bootstrap.md#remaining-m2-checks)
+and obtain maintainer acceptance before closing the milestone. The live
+handoff requires M4 and a published archive. M7 permits initial manual
+publication with separate authorization.
 
 #### Dependencies
 
 - M1.1.
-- Applicable approved bootstrapper contract.
-- Applicable approved implementation plan.
+- [CONTRACT-BOOTSTRAP](contracts/bootstrap.md), accepted.
+- [PLAN-0002](plans/0002-bootstrapper.md), accepted.
 
 ### M3 - Shared Libraries
 
