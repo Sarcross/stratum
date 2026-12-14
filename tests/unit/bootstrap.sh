@@ -55,10 +55,48 @@ prepare_test_copy() {
     echo "$helper" >"$sandbox/helper.pid"' \
         bootstrap.sh >"$sandbox/bootstrap.sh"
     cd "$sandbox"
-    grep -Fxq "PATH=$sandbox/bin" bootstrap.sh
-    grep -Fxq "readonly FAST_CONFIG=$sandbox/host/etc/apt-fast.conf" bootstrap.sh
-    grep -Fxq "readonly FAST_BINARY=$sandbox/host/usr/local/bin/apt-fast" bootstrap.sh
-    grep -Fxq "readonly FAST_CACHE=$sandbox/host/var/cache/apt-fast-stratum" bootstrap.sh
+    verify_test_copy bootstrap.sh
+}
+
+# Check substitutions in $1 before allowing the test runner to use it.
+verify_test_copy() {
+    # Match complete assignments so an appended search path cannot pass.
+    grep -Fxq "PATH=$sandbox/bin" "$1" || return 1
+    grep -Fxq "readonly FAST_DIGEST=${digest%% *}" "$1" || return 1
+    grep -Fxq "readonly REFRESH_INTERVAL=0.1" "$1" || return 1
+    grep -Fxq "readonly FAST_CONFIG=$sandbox/host/etc/apt-fast.conf" "$1" || return 1
+    grep -Fxq "readonly FAST_BINARY=$sandbox/host/usr/local/bin/apt-fast" "$1" || return 1
+    grep -Fxq "readonly FAST_CACHE=$sandbox/host/var/cache/apt-fast-stratum" "$1" || return 1
+    while IFS= read -r fragment; do
+        grep -Fq -- "$fragment" "$1" || {
+            echo "Missing sandbox substitution: $fragment" >&2
+            return 1
+        }
+    done <<CHECKS
+$sandbox/tmp/stratum.XXXXXXXXXX
+$sandbox/host/etc/os-release
+$sandbox/host/etc/ssl/certs/ca-certificates.crt
+$sandbox/host/etc/apt/sources.list
+$sandbox/host/usr/local/etc/apt-fast.conf
+$sandbox/host/usr/bin/apt-fast
+$sandbox/host/usr/sbin/apt-fast
+$sandbox/host/usr/local/sbin/apt-fast
+$sandbox/host/product_name
+$sandbox/host/opt/VBoxGuestAdditions-
+while [ "\$path" != "\$sandbox/host" ]
+[ "\$scenario" != terminal ]
+if [ "\$scenario" = root ]; then user_id=0; fi
+echo "\$helper" >"\$sandbox/helper.pid"
+CHECKS
+    # The two quoted APT policy strings describe output from the dispatcher.
+    sed -e "s|$sandbox/host/|HOST/|g" -e "s|$sandbox/tmp/|TMP/|g" \
+        -e "s|list='/etc/apt/sources[.]list'|POLICY|" \
+        -e "s|parts='/etc/apt/sources[.]list[.]d/'|POLICY|" "$1" >remaining || return 1
+    if grep -En "(^|[^[:alnum:]_])/(etc/|opt([[:space:]/\"']|$)|usr/|sys/|var/cache/|tmp/stratum)" remaining >&2; then
+        return 1
+    else
+        [ "$?" -eq 1 ]
+    fi
 }
 
 # Create a release with a controllable child process for status, signal
@@ -111,8 +149,13 @@ run_case() {
         exit 1
     fi
     case "$scenario" in
-    substitute | success | repeat | child_* | late_loss | cleanup_failure) [ "$(grep -c '^launched$' events)" = 1 ] ;;
+    substitute | success | multi_source | repeat | child_* | late_loss | cleanup_failure) [ "$(grep -c '^launched$' events)" = 1 ] ;;
     *) if grep -q '^launched$' events; then exit 1; fi ;;
+    esac
+    case "$scenario" in
+    malformed | reject_* | missing_entry)
+        if grep -q '^tar -x' events; then exit 1; fi
+        ;;
     esac
     if [ "$scenario" != cleanup_failure ] && [ "$scenario" != substitute ]; then
         [ -z "$(ls -A tmp)" ]
@@ -126,6 +169,22 @@ run_case() {
 
 prepare_sandbox
 prepare_test_copy
+# A missed terminal rewrite must stop the copy before the execution step.
+sed '/!= terminal/s/!= terminal/!= missing/' bootstrap.sh >incomplete
+if verify_test_copy incomplete 2>guard_error; then
+    exit 1
+fi
+grep -q 'Missing sandbox substitution: .*terminal' guard_error
+sed '/^PATH=/s/$/:ignored/' bootstrap.sh >incomplete
+if verify_test_copy incomplete; then exit 1; fi
+
+# Keep the redirected guest glob intact while introducing a host predicate.
+for quoted_opt in '"/opt"' "'/opt'"; do
+    cp bootstrap.sh incomplete
+    printf '[ -e %s ]\n' "$quoted_opt" >>incomplete
+    if verify_test_copy incomplete 2>guard_error; then exit 1; fi
+    grep -Fq "[ -e $quoted_opt ]" guard_error
+done
 build_release
 
 # Reject an extra operand or a traversal path even if the command includes
@@ -147,6 +206,11 @@ run_case terminal 1
 sed -i s/ubuntu/fedora/ host/etc/os-release
 run_case unsupported 1
 sed -i s/fedora/ubuntu/ host/etc/os-release
+mv bin/tee disabled-tee
+run_case missing_startup 1
+grep -Fq 'bootstrap (preflight): Missing startup tool: tee' err
+[ ! -s events ]
+mv disabled-tee bin/tee
 run_case denied 1
 run_case expired 1
 
@@ -155,6 +219,9 @@ run_case insecure 1
 run_case other_paths 1
 run_case missing_origin 1
 run_case wrong_candidate 1
+run_case later_source 1
+grep -Fq 'Cannot verify curl' err
+if grep -q '^sudo -n env ' events; then exit 1; fi
 repository=Other run_case wrong_origin 1
 run_case update_failure 1
 
@@ -167,10 +234,19 @@ done
 run_case tampered 1
 [ -f curl ]
 [ ! -e host/etc/apt-fast.conf ]
+mv bin/tput disabled-tput
+run_case missing_capability 1
+grep -Fq 'bootstrap (dependencies): Unavailable: tput' err
+mv disabled-tput bin/tput
 run_case install_failure 1
 # The comma-separated summary passed policy checks before the simulated failure.
 grep -q '^sudo -n env ' events
-run_case success 0
+# A fresh two-batch installation must share one verified policy snapshot.
+rm curl
+run_case multi_source 0
+[ "$(grep -c '^apt-get --error-on=any update$' events)" = 1 ]
+[ "$(grep -c '^apt-cache policy$' events)" = 1 ]
+[ "$(grep -c '^sudo -n env ' events)" = 2 ]
 cp host/etc/apt-fast.conf saved
 runner=/bin/sh
 mkdir host/usr/local/etc
@@ -185,6 +261,10 @@ if grep -q '^apt-get ' events; then exit 1; fi
 echo 'echo unexpected' >>host/etc/apt-fast.conf
 run_case conflict 1
 cp saved host/etc/apt-fast.conf
+chmod 755 host/var/cache/apt-fast-stratum
+run_case public_cache 1
+grep -Fq 'Check APT-Fast installation and protected configuration' err
+chmod 700 host/var/cache/apt-fast-stratum
 echo leftover >host/var/cache/apt-fast-stratum/downloads/package
 run_case leftover 1
 [ -f host/var/cache/apt-fast-stratum/downloads/package ]
@@ -247,24 +327,36 @@ grep -q 'Authorization refresh failed' err
 # Rebuild the archive for each unsafe layout. Fail if extraction was attempted.
 echo corrupt >release
 run_case malformed 1
+# Different spellings of the same file or root must not bypass uniqueness.
+tar -czf release -C build setup.sh VERSION ./VERSION
+run_case reject_normalized_duplicate 1
+tar -czf release -C build --no-recursion . ./ setup.sh VERSION
+run_case reject_duplicate_root 1
+
+# A shared parent may be implied by files or named explicitly once.
+mkdir build/lib
+echo first >build/lib/a
+echo second >build/lib/b
+tar -czf release -C build setup.sh VERSION lib/a lib/b
+run_case success 0
+tar -czf release -C build --no-recursion . setup.sh VERSION lib lib/a lib/b
+run_case success 0
+
 ln -s VERSION build/link
 ln build/VERSION build/hardlink
 mkfifo build/pipe
 for entry in link hardlink pipe setup.sh; do
     tar -czf release -C build setup.sh VERSION "$entry"
     run_case "reject_$entry" 1
-    if grep -q '^tar -x' events; then exit 1; fi
 done
 for name in ../outside /absolute 'a/../../outside' 'bad name' 'VERSION/child'; do
     echo bad >build/extra
     tar -czf release -C build --transform="s|extra|$name|" setup.sh VERSION extra
     run_case "reject_$name" 1
-    if grep -q '^tar -x' events; then exit 1; fi
 done
 long_name=$(printf '%0130d' 0)
 tar --format=pax -czf release -C build --transform="s|extra|$long_name/../../outside|" setup.sh VERSION extra
 run_case reject_pax 1
-if grep -q '^tar -x' events; then exit 1; fi
 tar --format=gnu -czf release -C build --transform="s|extra|$long_name|" setup.sh VERSION extra
 run_case success 0
 tar -czf release -C build VERSION

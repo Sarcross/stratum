@@ -80,7 +80,17 @@ simulate_apt_cache() {
 release a=now
 500 https://example.invalid noble/main amd64 Packages'
         echo "release o=${repository:-Ubuntu},n=noble"
+        case "$scenario" in
+        multi_source | later_source)
+            echo '500 https://mirror.invalid noble/main amd64 Packages'
+            echo 'release o=Ubuntu,n=noble'
+            ;;
+        esac
         if [ "$scenario" = missing_origin ]; then echo '500 https://other.invalid noble/main amd64 Packages'; fi
+    elif [ "$2" = virtualbox-guest-x11 ]; then
+        echo 'Candidate: 2.0
+2.0 500
+500 https://example.invalid noble/main amd64 Packages'
     else
         echo 'Candidate: 1.0
 1.0 500'
@@ -88,6 +98,10 @@ release a=now
             echo '500 https://other.invalid noble/main amd64 Packages'
         else
             echo '500 https://example.invalid noble/main amd64 Packages'
+            case "$scenario" in
+            multi_source) echo '500 https://mirror.invalid noble/main amd64 Packages' ;;
+            later_source) echo '500 https://unknown.invalid noble/main amd64 Packages' ;;
+            esac
         fi
     fi
 }
@@ -118,7 +132,9 @@ simulate_apt_get() {
         esac
         shift 4
         for package; do
-            echo "Inst $package (1.0 Ubuntu:noble [amd64])"
+            version=1.0
+            if [ "$package" = virtualbox-guest-x11 ]; then version=2.0; fi
+            echo "Inst $package ($version Ubuntu:noble [amd64])"
         done
         ;;
     --error-on=any) [ "$scenario" != update_failure ] ;;
