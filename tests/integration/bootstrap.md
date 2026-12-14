@@ -73,6 +73,7 @@ Include the date, revision, target, commands, observations and any limitations.
 
 | Criteria | Result | Evidence or reason |
 |---|---|---|
+| PLAN-0003 VAL-005 | Passed | 2026-12-13, Lubuntu VM. The maintainer confirmed expected bootstrapper behaviour after refactoring. Branch head at report time was `70e40a9`. |
 | AC-002–004, AC-007, AC-009 | Not Run | Outstanding comparisons and live status checks only. Prior results are recorded in PLAN-0002 §14. |
 | AC-010 | Blocked | M4 and the published archive are required. |
 
