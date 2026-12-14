@@ -239,6 +239,7 @@ execution. Only the harness and this record changed during remediation.
 | VAL-002 | `sh tests/unit/bootstrap.sh` | Isolated local fixtures | Passed | Baseline and each phase passed. Pre-remediation run passed with both rewrite guards and all 69 scenarios. |
 | VAL-003 | [Bootstrap integration procedure](../../tests/integration/bootstrap.md) | Disposable Lubuntu VM | Not Run | Live provisioning was outside the authorization. See the open M2 checklist in §4. |
 | VAL-004 | P3-001 rerun of [testing §9](../testing.md) and `git diff --check` | Ordinary user, offline fixtures | Passed | Syntax, ShellCheck, shfmt, both quoted-path regressions and all 69 scenarios passed. |
+| VAL-005 | Maintainer smoke test of the refactored bootstrapper | Lubuntu VM | Passed | On 2026-12-13 the maintainer reported that the bootstrapper worked as expected. See the [M2 follow-up record](../../tests/integration/bootstrap.md#follow-up-record). |
 
 ## 15. Handoff and Remaining Work
 
@@ -256,7 +257,7 @@ extraction. Both forms of shared directory inventory reached the framework.
 The existing lifecycle and recovery cases passed.
 
 The maintainer accepted the refactoring on 2026-12-13. No findings remain
-open. Live behaviour remains unverified for this diff. Track the outstanding
+open. The maintainer confirmed the smoke test passed (VAL-005). Track remaining
 Lubuntu validation in the [M2 checklist](../../tests/integration/bootstrap.md#remaining-m2-checks).
 
 ## 16. Definition of Done

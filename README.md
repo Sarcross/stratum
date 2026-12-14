@@ -72,8 +72,9 @@ The standalone bootstrapper requests the latest published release automatically.
 
 ## Installation
 
-[bootstrap.sh](bootstrap.sh) is available for M2 testing. The last live run
-stopped at HTTP 404 because the release archive was unavailable.
+[bootstrap.sh](bootstrap.sh) is available for M2 testing. If the release archive
+is unavailable, the download can stop with HTTP 404. Installed packages
+remain available on retry.
 Do not run it on the WSL development host. See the
 [disposable Lubuntu procedure](tests/integration/bootstrap.md).
 
