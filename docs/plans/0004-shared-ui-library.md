@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Plan Identifier | PLAN-0004 |
-| Status | Approved |
+| Status | Blocked |
 | GitHub Issue | [#6](https://github.com/Sarcross/stratum/issues/6) |
 | Milestone | M3 — Shared libraries |
 | Target Release | v0.1.0 |
@@ -31,15 +31,15 @@ and report whether the user acknowledged it.
 Bootstrap establishes Bash and Whiptail before launching the extracted
 framework. Its offline suite exercises a simulated entry point. The existing
 Whiptail fixture is a guard against invocation and cannot verify dialogs.
-Neither the UI library nor M4 exists yet. A small Bash test caller can
+At baseline 352891e neither the UI library nor M4 existed. A small Bash test caller can
 exercise the library without a release archive or provisioning.
 
 ## 5. Scope
 
-- [ ] Implement and document `ui_message "$title" "$message"` in `lib/ui.sh`.
-- [ ] Add `tests/unit/ui.sh` and a controlled `tests/fixtures/ui-whiptail.sh`.
-- [ ] Add `tests/integration/ui.md` and link the checks from `docs/testing.md`.
-- [ ] Record evidence, limitations and review outcomes here. Update the
+- [x] Implement and document `ui_message "$title" "$message"` in `lib/ui.sh`.
+- [x] Add `tests/unit/ui.sh` and a controlled `tests/fixtures/ui-whiptail.sh`.
+- [x] Add `tests/integration/ui.md` and link the checks from `docs/testing.md`.
+- [x] Record evidence, limitations and review outcomes here. Update the
       plan register and contract implementation references as work progresses.
 
 Exclude bootstrap changes, `setup.sh`, welcome copy, version handling,
@@ -91,10 +91,10 @@ No open questions. The maintainer accepted CONTRACT-UI on 2026-12-14.
 
 ### Stage 1 — Sourcing and validation
 
-- [ ] Create the isolated caller and source-only tests alongside the function.
+- [x] Create the isolated caller and source-only tests alongside the function.
       Define only the public function at file scope. Use local state and
       leave options, traps, directory and descriptors untouched.
-- [ ] Check argument count before referencing positional parameters, then
+- [x] Check argument count before referencing positional parameters, then
       check nonempty values. Require terminal descriptors 0 and 1, reject
       unset, empty or `dumb` TERM and check for an executable Whiptail on PATH.
       Keep checks safe under nounset. Report the failing condition to stderr
@@ -102,39 +102,38 @@ No open questions. The maintainer accepted CONTRACT-UI on 2026-12-14.
 
 ### Stage 2 — Presentation and result
 
-- [ ] Invoke external Whiptail once in a checked conditional. Use a title
+- [x] Invoke external Whiptail once in a checked conditional. Use a title
       option with its value bound to it, a message box and the option
       terminator before positional text. Quote all values. Start with
-      automatic dimensions. Verify option-like data against real Whiptail
-      because an argument recorder alone cannot verify option parsing.
-- [ ] Inherit terminal streams and stderr. Return 0 on success and 1
+      automatic dimensions. Real option parsing awaits stage 4.
+- [x] Inherit terminal streams and stderr. Return 0 on success and 1
       otherwise. Preserve errors without guessing whether 255 means Escape
       or an internal error. Never exit the shell, install handlers, retry
       or open a fallback terminal.
 
 ### Stage 3 — Isolated automated validation
 
-- [ ] Use an unprivileged Bash harness, a private temporary directory,
+- [x] Use an unprivileged Bash harness, a private temporary directory,
       cleanup on exit and a clean child Bash environment. Expose only the
       fixture as `whiptail` via a restricted PATH. Use an absolute Bash
       interpreter for the fixture. Omit the fixture in missing-command cases.
       Never fall through to the host executable.
-- [ ] Use the existing util-linux `script` utility in quiet mode with child
+- [x] Use the existing util-linux `script` utility in quiet mode with child
       status propagation to supply a pseudo-terminal for positive cases.
       Run a fixed test driver, keep test data out of command strings and
       capture fixture arguments as NUL-delimited records in private files.
       Check child status and completion markers independently of terminal
       output. Keep the production terminal checks intact.
-- [ ] Exercise the matrix in §12. Redirect each descriptor separately inside
+- [x] Exercise the matrix in §12. Redirect each descriptor separately inside
       the pseudo-terminal for negative cases. Run checked calls under
       errexit and nounset. Compare representative variables, options,
       traps, working directory and descriptors before and after. Verify
       stderr separately, exact invocation counts and no unexpected files.
-- [ ] Document and run the checks in §14 from the repository root.
+- [x] Document and run the checks in §14 from the repository root.
 
 ### Stage 4 — Disposable Lubuntu validation and handoff
 
-- [ ] Document a repeatable procedure using a disposable VM snapshot,
+- [x] Document a repeatable procedure using a disposable VM snapshot,
       an ordinary user and existing Bash and Whiptail. Record guest version,
       terminal type, dimensions, tool versions and revision under test.
       Source the library directly in a disposable foreground Bash session.
@@ -192,14 +191,14 @@ Report test cleanup failures separately and preserve the primary failure.
 
 | ID | Criterion | Verification Method | Status |
 |---|---|---|---|
-| AC-001 | Two sources without a terminal or Whiptail succeed silently and preserve caller state. | FR-001, isolated Bash | Pending |
-| AC-002 | Wrong counts, either empty value, redirected stdin or stdout, unset/empty/dumb TERM and missing or non-executable Whiptail yield 1, safe stderr and zero calls. | FR-002, isolated cases | Pending |
-| AC-003 | One call preserves spaces, quotes, multiline text, leading hyphens and shell metacharacters without evaluating content. | FR-003, argument records and VM | Pending |
-| AC-004 | Child 0 maps to 0. Child 1, 255, launch failure and signal termination map to 1 when Bash survives. Diagnostics survive with no false cancellation claim. | FR-004, controlled outcomes | Pending |
-| AC-005 | Caller state survives success and failure. A later valid call succeeds without stale state or retries. | NFR-001, same-shell sequences | Pending |
-| AC-006 | Syntax, static analysis, formatting and isolated suite pass. Library respects privilege and component boundaries. | VAL-001–003 and inspection | Pending |
-| AC-007 | Real dialog and recovery checks in §8 pass with recorded limitations. | NFR-002, VAL-004 | Pending |
-| AC-008 | Interface and test instructions are current. Independent review is complete and blocking findings resolved. | Documentation and review record | Pending |
+| AC-001 | Two sources without a terminal or Whiptail succeed silently and preserve caller state. | FR-001, isolated Bash | Satisfied |
+| AC-002 | Wrong counts, either empty value, redirected stdin or stdout, unset/empty/dumb TERM and missing or non-executable Whiptail yield 1, safe stderr and zero calls. | FR-002, isolated cases | Satisfied |
+| AC-003 | One call preserves spaces, quotes, multiline text, leading hyphens and shell metacharacters without evaluating content. | FR-003, argument records and VM | Blocked |
+| AC-004 | Child 0 maps to 0. Child 1, 255, launch failure and signal termination map to 1 when Bash survives. Diagnostics survive with no false cancellation claim. | FR-004, controlled outcomes | Satisfied |
+| AC-005 | Caller state survives success and failure. A later valid call succeeds without stale state or retries. | NFR-001, same-shell sequences | Satisfied |
+| AC-006 | Syntax, static analysis, formatting and isolated suite pass. Library respects privilege and component boundaries. | VAL-001–003 and inspection | Satisfied |
+| AC-007 | Real dialog and recovery checks in §8 pass with recorded limitations. | NFR-002, VAL-004 | Blocked |
+| AC-008 | Interface and test instructions are current. Independent review is complete and blocking findings resolved. | Documentation and review record | Satisfied |
 
 ## 13. Decision and Discovery Log
 
@@ -209,7 +208,17 @@ Report test cleanup failures separately and preserve the primary failure.
 
 ### Review Findings
 
-Independent implementation review pending.
+An independent agent reviewed the working tree against 352891e on
+2026-12-14, including new files, and verified both fixes with targeted
+pseudo-terminal probes and static checks. No blocking findings remain.
+
+| Severity | Finding | Resolution |
+|---|---|---|
+| P2 | A readonly caller variable named `ui_whiptail` could terminate Bash on assignment. | Keep the executable path in a function positional parameter. The suite exercises the collision. |
+| P3 | Command substitution could hide changes to errexit in the state comparison. | Capture caller flags before entering the substitution. |
+
+The reviewer also checked the VM procedure. Real option parsing remains
+part of the outstanding guest validation.
 
 ## 14. Validation Evidence
 
@@ -218,22 +227,27 @@ Run VAL-001 and VAL-002 for each of `lib/ui.sh`, `tests/unit/ui.sh` and
 
 | ID | Command or Procedure | Environment | Result | Evidence or Notes |
 |---|---|---|---|---|
-| VAL-001 | `bash -n "$file"` and `shellcheck -s bash "$file"` | Development | Not Run | Pending implementation |
-| VAL-002 | `shfmt -ln bash -i 4 -d "$file"` | Development | Not Run | Pending implementation |
-| VAL-003 | `bash tests/unit/ui.sh` | Isolated development session | Not Run | AC-001–005 |
-| VAL-004 | §8 stage 4 via `tests/integration/ui.md` | Disposable Lubuntu | Not Run | AC-003, AC-007 |
+| VAL-001 | `bash -n "$file"` and `shellcheck -s bash "$file"` | WSL2 | Passed | Bash 5.3.9 and ShellCheck 0.11.0, all three files |
+| VAL-002 | `shfmt -ln bash -i 4 -d "$file"` | WSL2 | Passed | shfmt 3.12.0, all three files |
+| VAL-003 | `bash tests/unit/ui.sh` | WSL2, unprivileged pseudo-terminal | Passed | UI tests passed. Argument records verified the data supplied to the double. |
+| VAL-004 | §8 stage 4 via `tests/integration/ui.md` | Disposable Lubuntu | Blocked | No guest terminal available in this WSL2 session. AC-003 and AC-007 await real Whiptail. |
 
 ## 15. Handoff and Remaining Work
 
-Implementation is approved. No code or runtime validation has started. Start with §8 stage 1 and update this record as each stage completes.
+Stages 1–3 and independent review passed on 2026-12-14. Stage 4 is
+blocked on access to a disposable Lubuntu terminal. The library
+and isolated tests exercise the contract without changing bootstrap or M4.
+Complete the [guest checks](../../tests/integration/ui.md) before acceptance.
+Automatic sizing and actual Whiptail option parsing remain unverified.
+Record the results here and resolve any findings before final acceptance.
 
 ## 16. Definition of Done
 
 - [ ] Approved scope, contract, architectural constraints and standards satisfied.
 - [ ] Library and tests developed together. All §12 criteria verified.
 - [ ] Automated, repeat-use and VM evidence recorded with limitations.
-- [ ] Documentation, plan status and review resolutions current.
-- [ ] Independent review complete and blocking findings resolved.
+- [x] Documentation, plan status and review resolutions current.
+- [x] Independent review complete and blocking findings resolved.
 - [ ] Maintainer grants final acceptance.
 
 ## 17. Approval and Acceptance Record
