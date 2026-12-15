@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Plan Identifier | PLAN-0004 |
-| Status | Blocked |
+| Status | Accepted |
 | GitHub Issue | [#6](https://github.com/Sarcross/stratum/issues/6) |
 | Milestone | M3 — Shared libraries |
 | Target Release | v0.1.0 |
@@ -81,7 +81,7 @@ and Bash builtins. Limit compatibility claims to observed environments.
 
 | ID | Assumption | Impact if Incorrect | Status |
 |---|---|---|---|
-| AS-001 | Whiptail automatic sizing accommodates the intended short message. | Adjust library-owned layout within the contract if necessary. | Verify in Lubuntu |
+| AS-001 | Whiptail automatic sizing accommodates the intended short message. | Adjust library-owned layout within the contract if necessary. | Verified at 29 rows × 92 columns |
 
 ### 7.2 Open Questions
 
@@ -138,7 +138,7 @@ No open questions. The maintainer accepted CONTRACT-UI on 2026-12-14.
       terminal type, dimensions, tool versions and revision under test.
       Source the library directly in a disposable foreground Bash session.
       Check results conditionally and record the original return value.
-- [ ] Verify title, multiline text, option-like strings, keyboard focus,
+- [x] Verify title, multiline text, option-like strings, keyboard focus,
       OK (0) and Escape (1). Repeat at reduced dimensions and record actual
       rendering or reported failure. Exercise interruption, distinguishing
       a terminated caller from a surviving caller receiving 1. Check echo,
@@ -193,11 +193,11 @@ Report test cleanup failures separately and preserve the primary failure.
 |---|---|---|---|
 | AC-001 | Two sources without a terminal or Whiptail succeed silently and preserve caller state. | FR-001, isolated Bash | Satisfied |
 | AC-002 | Wrong counts, either empty value, redirected stdin or stdout, unset/empty/dumb TERM and missing or non-executable Whiptail yield 1, safe stderr and zero calls. | FR-002, isolated cases | Satisfied |
-| AC-003 | One call preserves spaces, quotes, multiline text, leading hyphens and shell metacharacters without evaluating content. | FR-003, argument records and VM | Blocked |
+| AC-003 | One call preserves spaces, quotes, multiline text, leading hyphens and shell metacharacters without evaluating content. | FR-003, argument records and VM | Satisfied |
 | AC-004 | Child 0 maps to 0. Child 1, 255, launch failure and signal termination map to 1 when Bash survives. Diagnostics survive with no false cancellation claim. | FR-004, controlled outcomes | Satisfied |
 | AC-005 | Caller state survives success and failure. A later valid call succeeds without stale state or retries. | NFR-001, same-shell sequences | Satisfied |
 | AC-006 | Syntax, static analysis, formatting and isolated suite pass. Library respects privilege and component boundaries. | VAL-001–003 and inspection | Satisfied |
-| AC-007 | Real dialog and recovery checks in §8 pass with recorded limitations. | NFR-002, VAL-004 | Blocked |
+| AC-007 | Real dialog and recovery checks in §8 pass with recorded limitations. | NFR-002, VAL-004 | Satisfied |
 | AC-008 | Interface and test instructions are current. Independent review is complete and blocking findings resolved. | Documentation and review record | Satisfied |
 
 ## 13. Decision and Discovery Log
@@ -217,8 +217,7 @@ pseudo-terminal probes and static checks. No blocking findings remain.
 | P2 | A readonly caller variable named `ui_whiptail` could terminate Bash on assignment. | Keep the executable path in a function positional parameter. The suite exercises the collision. |
 | P3 | Command substitution could hide changes to errexit in the state comparison. | Capture caller flags before entering the substitution. |
 
-The reviewer also checked the VM procedure. Real option parsing remains
-part of the outstanding guest validation.
+The reviewer also checked the VM procedure.
 
 ## 14. Validation Evidence
 
@@ -230,25 +229,42 @@ Run VAL-001 and VAL-002 for each of `lib/ui.sh`, `tests/unit/ui.sh` and
 | VAL-001 | `bash -n "$file"` and `shellcheck -s bash "$file"` | WSL2 | Passed | Bash 5.3.9 and ShellCheck 0.11.0, all three files |
 | VAL-002 | `shfmt -ln bash -i 4 -d "$file"` | WSL2 | Passed | shfmt 3.12.0, all three files |
 | VAL-003 | `bash tests/unit/ui.sh` | WSL2, unprivileged pseudo-terminal | Passed | UI tests passed. Argument records verified the data supplied to the double. |
-| VAL-004 | §8 stage 4 via `tests/integration/ui.md` | Disposable Lubuntu | Blocked | No guest terminal available in this WSL2 session. AC-003 and AC-007 await real Whiptail. |
+| VAL-004a | Normal-size dialog and acknowledgement | Guest terminal | Passed | Maintainer screenshots, AC-003 and normal-size portion of AC-007 |
+| VAL-004b | Escape | Guest terminal | Passed | Maintainer observed return 1. |
+| VAL-004c | Whiptail child interruption and recovery | Guest terminal | Passed | Maintainer reported that the targeted SIGTERM procedure passed. |
+| VAL-004d | Reduced terminal size and recovery after restoring dimensions | Guest terminal | Passed | Maintainer confirmed the reduced-size check and successful acknowledgement after restoring the original dimensions. |
+
+### VAL-004 guest evidence received 2026-12-14
+
+Bash 5.3.9(1)-release, Whiptail (newt) 0.52.25, `TERM=xterm-256color`,
+29 rows × 92 columns. Sourcing was silent. One automatically sized dialog
+showed the literal title `--help`, the literal first line `--yesno "quoted" * $HOME`
+and a separate second line. The single OK button had focus. The call
+returned 0, the prompt returned and `stty -g` matched the initial settings.
+The maintainer also reported that Escape returned 1. Neither Ctrl+C nor
+Ctrl+D interrupted the dialog. No child termination or function return
+was established by those keystrokes. The maintainer subsequently confirmed the
+separate child interruption check passed (VAL-004c).
+
+The maintainer reported VAL-004d passed, including OK returning 0 after
+restoring the original size. The reduced dimensions and whether the smaller
+dialog rendered or failed in a controlled way were not reported.
 
 ## 15. Handoff and Remaining Work
 
-Stages 1–3 and independent review passed on 2026-12-14. Stage 4 is
-blocked on access to a disposable Lubuntu terminal. The library
-and isolated tests exercise the contract without changing bootstrap or M4.
-Complete the [guest checks](../../tests/integration/ui.md) before acceptance.
-Automatic sizing and actual Whiptail option parsing remain unverified.
-Record the results here and resolve any findings before final acceptance.
+All eight acceptance criteria are satisfied. Independent review and the
+functional guest checks are complete. The guest release, terminal application,
+tested file revision and snapshot restoration remain unconfirmed. Record
+these details when available. The maintainer accepted PLAN-0004 on 2026-12-14.
 
 ## 16. Definition of Done
 
-- [ ] Approved scope, contract, architectural constraints and standards satisfied.
-- [ ] Library and tests developed together. All §12 criteria verified.
-- [ ] Automated, repeat-use and VM evidence recorded with limitations.
+- [x] Approved scope, contract, architectural constraints and standards satisfied.
+- [x] Library and tests developed together. All §12 criteria verified.
+- [x] Automated, repeat-use and VM evidence recorded with limitations.
 - [x] Documentation, plan status and review resolutions current.
 - [x] Independent review complete and blocking findings resolved.
-- [ ] Maintainer grants final acceptance.
+- [x] Maintainer grants final acceptance.
 
 ## 17. Approval and Acceptance Record
 
@@ -270,7 +286,7 @@ None.
 
 | Field | Value |
 |---|---|
-| Status | Pending |
-| Accepted By | Not accepted |
-| Acceptance Date | Not accepted |
-| Outstanding Conditions | Not evaluated |
+| Status | Accepted |
+| Accepted By | Project maintainer |
+| Acceptance Date | 2026-12-14 |
+| Outstanding Conditions | None. Evidence limitations are recorded in §§14–15. |

@@ -54,7 +54,7 @@ New plans should follow the template while adapting the level of detail to the c
 | [PLAN-0001](0001-repository-local-codex-skills.md) | Migrate reusable prompts to repository-local Codex skills | — | — | Accepted |
 | [PLAN-0002](0002-bootstrapper.md) | Standalone POSIX-compatible bootstrapper | [#3](https://github.com/Sarcross/stratum/issues/3) | M2 | Accepted |
 | [PLAN-0003](0003-bootstrapper-refactoring.md) | Refactor the standalone bootstrapper | — | M2 | Accepted |
-| [PLAN-0004](0004-shared-ui-library.md) | Shared user interface library | [#6](https://github.com/Sarcross/stratum/issues/6) | M3 | Blocked |
+| [PLAN-0004](0004-shared-ui-library.md) | Shared user interface library | [#6](https://github.com/Sarcross/stratum/issues/6) | M3 | Accepted |
 
 Update this register when plans are created or their status changes.
 
