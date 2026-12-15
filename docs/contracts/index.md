@@ -80,6 +80,7 @@ New contracts should follow the template while adapting the level of detail to t
 |---|---|---|---|
 | CONTRACT-BOOTSTRAP | Standalone bootstrapper | [bootstrap.md](bootstrap.md) | Accepted |
 | CONTRACT-UI | Shared user interface library | [ui.md](ui.md) | Accepted |
+| CONTRACT-ORCHESTRATOR | Provisioning orchestrator | [orchestrator.md](orchestrator.md) | Accepted |
 
 Update the register when contracts are introduced or their status changes. The template is not a component contract.
 
