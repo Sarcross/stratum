@@ -184,6 +184,27 @@ Whiptail interface testing should account for:
 
 User cancellation must not be interpreted as authorization to continue provisioning. Automated tests may simulate dialog outcomes through controlled test doubles. Manual integration testing should validate the actual terminal experience.
 
+### Shared UI library
+
+From the repository root as an ordinary user, run the isolated checks.
+
+```bash
+for file in lib/ui.sh tests/unit/ui.sh tests/fixtures/ui-whiptail.sh
+do
+    bash -n "$file" || exit 1
+    shellcheck -s bash "$file" || exit 1
+    shfmt -ln bash -i 4 -d "$file" || exit 1
+done
+bash tests/unit/ui.sh
+```
+
+The harness uses Bash, GNU coreutils, diffutils, Linux /proc and util-linux `script`.
+A private pseudo-terminal exercises the actual stream checks. The child
+uses a restricted PATH containing only a Whiptail double or no commands.
+The fixture records arguments and simulates outcomes without launching
+a real dialog. Follow the [Lubuntu procedure](../tests/integration/ui.md)
+to check real option parsing, rendering, keyboard input and recovery.
+
 ## 14. Security Validation
 
 Relevant requirements are documented in [Security](security.md).
