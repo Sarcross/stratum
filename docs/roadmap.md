@@ -39,7 +39,8 @@ Milestone completion requires human acceptance. Agents may report observed progr
 ## 4. Current Project Status
 
 - The current development target is v0.1.0.
-- M0, M1 and M1.1 are complete.
+- M0, M1, M1.1 and M3 are complete.
+- M4 is ready for planning the v0.1.0 welcome dialog.
 - The maintainer accepted [PLAN-0002](plans/0002-bootstrapper.md) on 2026-12-13.
 - The bootstrapper passed offline tests and partial Lubuntu integration testing.
 - M2 remains open for [live validation](../tests/integration/bootstrap.md#remaining-m2-checks), including the M4 welcome dialog and initial release archive.
@@ -52,8 +53,8 @@ Milestone completion requires human acceptance. Agents may report observed progr
 | M1 | Repository foundation | Complete |
 | M1.1 | Agentic development readiness | Complete |
 | M2 | Bootstrapper | In Progress |
-| M3 | Shared libraries | Planned |
-| M4 | Provisioning orchestrator | Planned |
+| M3 | Shared libraries | Complete |
+| M4 | Provisioning orchestrator | Ready |
 | M5 | Functional provisioning modules | Planned |
 | M6 | Testing and recovery | Planned |
 | M7 | Release automation | Planned |
@@ -241,7 +242,13 @@ and functional provisioning modules.
 Libraries should be introduced as required by actual framework
 functionality.
 
-A complete library suite is not required for the initial release.
+#### Acceptance
+
+The maintainer accepted M3 on 2026-12-14. The v0.1.0 scope was limited
+to the [shared UI library](contracts/ui.md) needed by M4.
+[PLAN-0004](plans/0004-shared-ui-library.md) records the automated checks,
+Lubuntu validation and independent review. Other libraries remain deferred
+until a framework component needs them.
 
 ### M4 - Provisioning Orchestrator
 
@@ -276,8 +283,9 @@ mechanism for the provisioning framework.
 #### Dependencies
 
 - M1.1.
-- Applicable shared libraries.
-- Applicable component contracts and implementation plans.
+- M3 shared UI library under [CONTRACT-UI](contracts/ui.md), complete.
+- An accepted orchestrator contract and an approved implementation plan
+  before implementation begins.
 
 For v0.1.0, the orchestrator displays only a Whiptail welcome dialog
 to validate the bootstrap lifecycle. Interactive component selection
