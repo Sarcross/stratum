@@ -209,13 +209,13 @@ The bootstrap process consists of the following stages:
 4. Start the sudo authorization keep-alive mechanism.
 5. Refresh package indexes where required.
 6. Install missing bootstrap dependencies.
-7. Install and configure APT-Fast.
+7. Reuse administrator-managed APT-Fast or install the pinned version.
 8. Ensure Whiptail is available and establish Guest Additions on detected Ubuntu VirtualBox guests.
 9. Retrieve the latest published Stratum release.
 10. Validate the downloaded archive.
 11. Extract the archive into a private temporary directory.
 12. Validate the provisioning entry point.
-13. Execute the provisioning framework.
+13. Run setup.sh synchronously in the foreground.
 14. Capture the provisioning exit status.
 15. Clean up temporary resources.
 16. Terminate with the appropriate exit status.
@@ -226,12 +226,12 @@ flowchart TD
     B --> C[Sudo Authentication]
     C --> D[Start Authorization Keep-Alive]
     D --> E[Install Missing Dependencies]
-    E --> F[Configure APT-Fast]
+    E --> F[Reuse or install APT-Fast]
     F --> G[Prepare Whiptail and applicable guest utilities]
     G --> H[Download Latest Release]
     H --> I[Validate Archive]
     I --> J[Extract Archive]
-    J --> K[Execute setup.sh]
+    J --> K[Run setup.sh in foreground]
     K --> L[Capture Exit Status]
     L --> M[Cleanup]
     M --> N[Exit]
@@ -261,8 +261,7 @@ required:
 | whiptail | Terminal user interface |
 | virtualbox-guest-utils, virtualbox-guest-x11 | [Ubuntu VirtualBox guest integration](adr/0016-virtualbox-guest-additions.md) |
 
-[PLAN-0002](plans/0002-bootstrapper.md) records the implemented dependency
-checks and installation policy. The [M2 follow-up](../tests/integration/bootstrap.md#remaining-m2-checks)
+[ADR-017](adr/0017-host-package-policy.md) governs package selection and trust. The [M2 follow-up](../tests/integration/bootstrap.md#remaining-m2-checks)
 tracks the remaining live validation.
 
 Git, Python, Node.js, and other development runtimes are not
@@ -288,7 +287,10 @@ The provisioning framework is launched through:
     setup.sh
 
 The orchestration layer coordinates the provisioning lifecycle
-after the bootstrap environment has been established.
+after the bootstrap environment has been established. For v0.1.0, it reads
+the first version line and calls one foreground welcome dialog through
+the UI library. It restores terminal settings on failure. Component
+selection and provisioning remain future work.
 
 ### 7.2 Responsibilities
 
@@ -526,7 +528,7 @@ establish its initial dependencies.
 
 ### 11.2 Accelerated Package Acquisition
 
-APT-Fast is installed and configured during bootstrap.
+Bootstrap trusts the host’s authenticated APT configuration, forbids removals and allows necessary dependency upgrades. It reuses an existing administrator-managed APT-Fast or installs and configures the approved version.
 
 APT-Fast uses aria2 to support concurrent package acquisition
 while retaining apt-get as the underlying package manager.
@@ -581,7 +583,7 @@ through an initial authentication operation.
 A background keep-alive mechanism refreshes cached authorization
 during bootstrap and provisioning execution.
 
-The bootstrapper retains ownership of the keep-alive lifecycle.
+Bootstrap owns the helper. Refresh failures produce a warning. Each administrative command uses noninteractive sudo and stops the workflow on denial.
 
 The mechanism must terminate when execution completes, fails,
 or is interrupted.
@@ -675,7 +677,7 @@ appropriate exit statuses.
 Fatal bootstrap failures must prevent provisioning execution.
 
 The bootstrapper must propagate the provisioning framework's
-exit status when provisioning has been launched successfully.
+ordinary exit status. On interruption return nonzero after foreground work settles. A signal sent only to the parent may wait for that work to finish.
 
 ### 14.2 Temporary Resources
 

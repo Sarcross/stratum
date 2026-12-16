@@ -55,7 +55,8 @@ New plans should follow the template while adapting the level of detail to the c
 | [PLAN-0002](0002-bootstrapper.md) | Standalone POSIX-compatible bootstrapper | [#3](https://github.com/Sarcross/stratum/issues/3) | M2 | Accepted |
 | [PLAN-0003](0003-bootstrapper-refactoring.md) | Refactor the standalone bootstrapper | — | M2 | Accepted |
 | [PLAN-0004](0004-shared-ui-library.md) | Shared user interface library | [#6](https://github.com/Sarcross/stratum/issues/6) | M3 | Accepted |
-| [PLAN-0005](0005-provisioning-orchestrator.md) | Minimal provisioning orchestrator | [#9](https://github.com/Sarcross/stratum/issues/9) | M4 | In Review |
+| [PLAN-0005](0005-provisioning-orchestrator.md) | Minimal provisioning orchestrator | [#9](https://github.com/Sarcross/stratum/issues/9) | M4 | Accepted |
+| [PLAN-0006](0006-simplified-bootstrap-and-setup.md) | Simplify bootstrap and setup | — | M2, M4 | In Review |
 
 Update this register when plans are created or their status changes.
 

@@ -118,9 +118,7 @@ interval and simulated host checks in the copy. It runs outside the checkout
 with an allowlist of local commands. The dispatcher simulates sudo, APT,
 network responses and ownership. The tests build local archives with GNU
 tar and gzip. They exercise a simulated child and the real M4 entry point
-with a Whiptail double under a pseudo-terminal. The M4 cases compare observed
-child and parent statuses, verify helper and workspace cleanup and use the
-[setup test prerequisites](#minimal-provisioning-orchestrator).
+with a Whiptail double under a pseudo-terminal. The handoff cases check the dialog outcome and cleanup.
 They need a non-root user, GNU coreutils, standard text tools,
 findutils, Dash, Bash, tar and gzip. No live dependency or release is fetched.
 
@@ -223,21 +221,13 @@ test -x setup.sh || exit 1
 bash tests/unit/setup.sh
 ```
 
-The setup harness copies the entry point, version and library to a private
-release directory. It uses Bash, GNU coreutils, sed, grep, diffutils,
-util-linux `script` and Linux procfs. The restricted PATH exposes only
-Bash, cmp, sleep, stty and the controlled Whiptail fixture. The tests
-exercise invalid releases, repeated execution and signals before and
-after fork. One case injects TERM before the supervisor records the worker
-PID. It confirms the worker reached startup after TERM was latched, checks
-that no dialog ran and verifies status 143 and worker cleanup.
-A double changes echo and canonical input on the private
-pseudo-terminal. The harness compares complete `stty -g` snapshots after
-interruption and forced shutdown without host provisioning. A disposable copy simulates root identity.
-
-Run the shared UI suite above and the [offline bootstrap checks](#offline-bootstrap-checks)
-for regression coverage. The [Lubuntu procedure](../tests/integration/setup.md)
-checks real keyboard input, rendering and terminal restoration separately.
+The setup harness uses a private release directory and pseudo-terminal.
+Check invalid input, first-line version handling, library loading, OK,
+Escape, child interruption, terminal recovery and retry. Prefer a few
+observable outcomes per responsibility. Avoid tests coupled to internal
+worker timing or package manager output formats. Run the shared UI
+suite and bootstrap handoff cases alongside it. Use the consolidated
+[Lubuntu checklist](../tests/integration/bootstrap.md) for real interaction.
 
 ## 14. Security Validation
 

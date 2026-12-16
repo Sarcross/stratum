@@ -30,7 +30,7 @@ simulate_sudo() {
     shift
     case "$1" in
     -v)
-        [ "$scenario" != expired ] && [ ! -f "$sandbox/expire" ]
+        [ ! -f "$sandbox/expire" ]
         exit
         ;;
     env)
@@ -43,7 +43,7 @@ simulate_sudo() {
         shift 5
         case "$manager" in
         apt-get) [ "$*" = curl ] || exit 97 ;;
-        "$sandbox/host/usr/local/bin/apt-fast")
+        "$sandbox/host/usr/local/bin/apt-fast" | "$sandbox/host/usr/bin/apt-fast")
             [ "$scenario" != install_failure ] && [ "$scenario" != guest_failure ] || exit 1
             ;;
         *) exit 97 ;;
@@ -61,91 +61,10 @@ simulate_sudo() {
     esac
 }
 
-# Emulate the source location query and the trust settings dump.
-simulate_apt_config() {
-    if [ "$1" = shell ]; then
-        [ "$scenario" != other_paths ] || exit 1
-        echo "list='/etc/apt/sources.list'
-parts='/etc/apt/sources.list.d/'"
-    elif [ "$scenario" = insecure ]; then
-        echo 'APT::Get::AllowUnauthenticated "true";'
-    fi
-}
-
-# Return global index records for a bare policy query, or a candidate and
-# its source when the caller asks about a specific package.
-simulate_apt_cache() {
-    if [ "$#" -eq 1 ]; then
-        echo '100 /var/lib/dpkg/status
-release a=now
-500 https://example.invalid noble/main amd64 Packages'
-        echo "release o=${repository:-Ubuntu},n=noble"
-        case "$scenario" in
-        multi_source | later_source)
-            echo '500 https://mirror.invalid noble/main amd64 Packages'
-            echo 'release o=Ubuntu,n=noble'
-            ;;
-        esac
-        if [ "$scenario" = missing_origin ]; then echo '500 https://other.invalid noble/main amd64 Packages'; fi
-    elif [ "$2" = virtualbox-guest-x11 ]; then
-        echo 'Candidate: 2.0
-2.0 500
-500 https://example.invalid noble/main amd64 Packages'
-    else
-        echo 'Candidate: 1.0
-1.0 500'
-        if [ "$scenario" = wrong_candidate ]; then
-            echo '500 https://other.invalid noble/main amd64 Packages'
-        else
-            echo '500 https://example.invalid noble/main amd64 Packages'
-            case "$scenario" in
-            multi_source) echo '500 https://mirror.invalid noble/main amd64 Packages' ;;
-            later_source) echo '500 https://unknown.invalid noble/main amd64 Packages' ;;
-            esac
-        fi
-    fi
-}
-
-# Simulate index refresh, transaction preview and native installation.
-# The preview receives the first requested package as its fifth argument.
-simulate_apt_get() {
-    case "$1" in
-    -s)
-        package_count=$(($# - 4))
-        case "$scenario" in
-        install_failure) echo '0 upgraded, 1 newly installed, 0 to remove, 5 not upgraded.' ;;
-        upgrade) echo '1 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.' ;;
-        removal) echo '  Upgrading: 0, Installing: 1, Removing: 1, Not Upgrading: 5' ;;
-        unknown_summary) echo 'Unknown simulation format' ;;
-        mixed_summary)
-            echo '0 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.'
-            echo '1 upgraded, 1 newly installed, 0 to remove and 5 not upgraded.'
-            ;;
-        *)
-            if [ "$5" = whiptail ]; then
-                echo 'Summary:'
-                echo "  Upgrading: 0, Installing: $package_count, Removing: 0, Not Upgrading: 5"
-            else
-                echo "0 upgraded, $package_count newly installed, 0 to remove and 5 not upgraded."
-            fi
-            ;;
-        esac
-        shift 4
-        for package; do
-            version=1.0
-            if [ "$package" = virtualbox-guest-x11 ]; then version=2.0; fi
-            echo "Inst $package ($version Ubuntu:noble [amd64])"
-        done
-        ;;
-    --error-on=any) [ "$scenario" != update_failure ] ;;
-    *) exit 97 ;;
-    esac
-}
-
 # Simulate file ownership and package status, including held Bash and the
 # packages that can transition from missing to installed during a test.
 simulate_dpkg_query() {
-    [ "$1" != -S ] || exit 1
+    if [ "$scenario" = query_error ]; then exit 2; fi
     case "$3" in curl | whiptail | virtualbox-guest-utils | virtualbox-guest-x11) [ -e "$sandbox/$3" ] || exit 1 ;; esac
     if [ "$3" = bash ]; then
         echo 'hold ok installed'
@@ -182,9 +101,6 @@ simulate_curl() {
             echo incomplete >"$2"
             exit 18
             ;;
-        interrupted) kill -TERM "$PPID" ;;
-        hangup) kill -HUP "$PPID" ;;
-        interrupt) kill -INT "$PPID" ;;
         refresh_loss)
             : >"$sandbox/expire"
             sleep 0.3
@@ -247,9 +163,7 @@ simulate_rm() {
 case "$name" in
 mktemp) simulate_mktemp "$@" ;;
 sudo) simulate_sudo "$@" ;;
-apt-config) simulate_apt_config "$@" ;;
-apt-cache) simulate_apt_cache "$@" ;;
-apt-get) simulate_apt_get "$@" ;;
+apt-get) [ "$*" = "--error-on=any update" ] && [ "$scenario" != update_failure ] ;;
 dpkg-query) simulate_dpkg_query "$@" ;;
 systemd-detect-virt)
     if [ "$1" = --container ]; then

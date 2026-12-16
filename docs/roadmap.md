@@ -40,7 +40,7 @@ Milestone completion requires human acceptance. Agents may report observed progr
 
 - The current development target is v0.1.0.
 - M0, M1, M1.1 and M3 are complete.
-- M4 is ready for planning the v0.1.0 welcome dialog.
+- M4 and M2 share the simplified [PLAN-0006](plans/0006-simplified-bootstrap-and-setup.md) validation cycle.
 - The maintainer accepted [PLAN-0002](plans/0002-bootstrapper.md) on 2026-12-13.
 - The bootstrapper passed offline tests and partial Lubuntu integration testing.
 - M2 remains open for [live validation](../tests/integration/bootstrap.md#remaining-m2-checks), including the M4 welcome dialog and initial release archive.
@@ -54,7 +54,7 @@ Milestone completion requires human acceptance. Agents may report observed progr
 | M1.1 | Agentic development readiness | Complete |
 | M2 | Bootstrapper | In Progress |
 | M3 | Shared libraries | Complete |
-| M4 | Provisioning orchestrator | Ready |
+| M4 | Provisioning orchestrator | In Progress |
 | M5 | Functional provisioning modules | Planned |
 | M6 | Testing and recovery | Planned |
 | M7 | Release automation | Planned |
@@ -172,7 +172,7 @@ execute the Stratum provisioning framework.
 - Initial sudo authentication.
 - Temporary sudo authorization keep-alive.
 - Bootstrap dependency installation.
-- APT-Fast installation and configuration.
+- APT-Fast reuse or verified installation under [ADR-017](adr/0017-host-package-policy.md).
 - Whiptail installation.
 - Automatic Guest Additions installation on detected Ubuntu VirtualBox guests under [ADR-016](adr/0016-virtualbox-guest-additions.md).
 - Latest release artifact retrieval.
@@ -198,7 +198,7 @@ execute the Stratum provisioning framework.
 
 #### Validation remaining after PLAN-0002
 
-The implementation is accepted. Complete the [M2 checklist](../tests/integration/bootstrap.md#remaining-m2-checks)
+The original implementation was accepted. For the refactor, complete the [M2 checklist](../tests/integration/bootstrap.md#remaining-m2-checks)
 and obtain maintainer acceptance before closing the milestone. The live
 handoff requires M4 and a published archive. M7 permits initial manual
 publication with separate authorization.
@@ -462,7 +462,7 @@ distribution lifecycle function correctly.
 - Platform validation.
 - Temporary sudo authorization lifecycle.
 - Bootstrap dependency installation.
-- APT-Fast installation and configuration.
+- APT-Fast reuse or verified installation under [ADR-017](adr/0017-host-package-policy.md).
 - Whiptail availability.
 - Latest release retrieval.
 - Archive validation and extraction.
@@ -471,7 +471,7 @@ distribution lifecycle function correctly.
 - Cleanup and exit-status propagation.
 - Relevant automated and integration validation.
 - Safe re-execution validation.
-- Published release artifact.
+- Published release artifact. Verify VERSION contains exactly one numeric dotted triple with an optional final LF before packaging.
 
 #### Non-Goals
 

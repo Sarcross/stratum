@@ -106,7 +106,7 @@ The keep-alive process must:
 - Terminate when execution completes or is interrupted
 - Respect existing sudo timestamp policies
 
-Failure to maintain authorization must be handled explicitly.
+Warn when refresh fails. Unprivileged work may continue. Each subsequent administrative command uses noninteractive sudo and must stop dependent work if denied.
 
 The framework must not assume that authorization remains valid under every system configuration.
 
@@ -206,7 +206,12 @@ Do not bypass package signature or repository metadata validation failures.
 
 External executable downloads should use identifiable sources and appropriate integrity validation.
 
-APT-Fast installation must preserve the native APT package authentication model.
+Under [ADR-017](adr/0017-host-package-policy.md) administrators are
+responsible for authenticated APT sources, candidate selection and
+existing APT-Fast settings. Use a protected system executable with a
+clean environment. For new installs verify the pinned download and staged
+bytes before publication. Preserve native authentication, forbid removals
+and allow upgrades needed by the requested packages.
 
 Record the installation source, verification method, and approval for each external bootstrap dependency, including APT-Fast, in the bootstrapper plan before implementation.
 

@@ -127,6 +127,12 @@ Prefer functions that:
 - Can be tested independently where practical
 - Avoid unnecessary side effects
 
+Write for a maintainer who knows basic shell commands. Keep the main path
+easy to follow, group editable defaults together and prefer explicit
+branches over clever expansions. Before adding a defensive check, name
+the failure it prevents and explain why existing tools do not cover it.
+Line counts guide review. Preserve clarity and necessary protections.
+
 Complex operations should be decomposed when doing so improves readability, testing, or error handling. Do not fragment straightforward operations into unnecessary layers of trivial functions.
 
 ### 6.1 Function Arguments

@@ -5,13 +5,17 @@
 | Field | Value |
 |---|---|
 | Plan Identifier | PLAN-0005 |
-| Status | In Review |
+| Status | Accepted |
 | GitHub Issue | [#9](https://github.com/Sarcross/stratum/issues/9) |
 | Milestone | M4 — Provisioning orchestrator |
 | Target Release | v0.1.0 |
 | Component | `setup.sh` |
 | Created | 2026-12-14 |
-| Last Updated | 2026-12-15 |
+| Last Updated | 2026-12-16 |
+
+The maintainer accepted this plan on 2026-12-16 on assumed validation.
+The earlier handoff below is historical. [PLAN-0006](0006-simplified-bootstrap-and-setup.md)
+takes over guest checks. VAL-005 was not observed here.
 
 ## 2. Objective
 
@@ -422,11 +426,4 @@ Implementation must not begin until the required human approval has been obtaine
 
 ### 17.3 Final Acceptance
 
-| Field | Value |
-|---|---|
-| Status | Pending |
-| Accepted By | Not accepted |
-| Acceptance Date | Not accepted |
-| Outstanding Conditions | Not evaluated |
-
-Final acceptance remains the responsibility of the human maintainer.
+Accepted by the maintainer on 2026-12-16 with outstanding validation transferred to PLAN-0006.
