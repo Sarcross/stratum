@@ -125,8 +125,8 @@ findutils, Dash, Bash, tar and gzip. No live dependency or release is fetched.
 Real terminal, authentication, package and HTTPS behaviour require the
 [disposable Lubuntu procedure](../tests/integration/bootstrap.md).
 [PLAN-0002 §14](plans/0002-bootstrapper.md#14-validation-evidence) records
-the implementation results. Use the [M2 follow-up](../tests/integration/bootstrap.md#remaining-m2-checks)
-for outstanding checks and subsequent live evidence.
+the implementation results. Use the [combined checklist](../tests/integration/bootstrap.md#guest-checklist)
+for repeat runs and the [release record](../tests/integration/bootstrap.md#follow-up-record) for v0.1.0 evidence.
 
 ## 10. Provisioning Module Validation
 

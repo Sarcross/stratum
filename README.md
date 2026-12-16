@@ -6,12 +6,11 @@ Stratum is a modular provisioning framework designed to simplify the installatio
 
 ## Project Status
 
-[PLAN-0006](docs/plans/0006-simplified-bootstrap-and-setup.md) simplifies
-the bootstrapper and welcome dialog for v0.1.0. Isolated tests cover
-package decisions, release handling and foreground interaction. The maintainer confirmed that bootstrap reached
-the release download on Lubuntu. GitHub returned HTTP 404 before the
-first release was available. The [local package](tests/integration/bootstrap.md)
-passed isolated handoff checks. Live dialog validation is pending.
+[Stratum 0.1.0](https://github.com/Sarcross/stratum/releases/tag/0.1.0)
+is the accepted proof-of-architecture release. The bootstrapper installs
+prerequisites, downloads and extracts the framework, then opens a versioned
+welcome dialog. Acknowledging the dialog ends the run. Development tool
+selection and provisioning are planned for later releases.
 
 ## Objectives
 
@@ -70,9 +69,9 @@ Provisioning modules implement individual development environment installation a
 
 ## Distribution
 
-Stratum will be distributed through GitHub Releases.
+Stratum is distributed through GitHub Releases.
 
-Each published release will contain a gzip-compressed tar archive with the following filename:
+Each published release contains a gzip-compressed tar archive with the following filename:
 
     stratum.tar.gz
 
@@ -80,7 +79,7 @@ The standalone bootstrapper requests the latest published release automatically.
 
 ## Installation
 
-[bootstrap.sh](bootstrap.sh) is available for M2 and M4 testing. If the release archive
+If the release archive
 is unavailable, the download can stop with HTTP 404. Installed packages
 remain available on retry.
 Do not run it on the WSL development host. See the
