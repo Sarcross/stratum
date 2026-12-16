@@ -19,7 +19,7 @@ prepare_sandbox() {
     echo 'ID=ubuntu
 VERSION_CODENAME=noble' >"$sandbox/host/etc/os-release"
     for tool in test id sha256sum grep sed sort uniq cmp mv cut tr env \
-        ln chmod mkdir sleep cat bash gzip find tee; do
+        ln chmod mkdir sleep stty cat bash gzip find tee; do
         ln -s "/usr/bin/$tool" "$sandbox/bin/$tool"
     done
     for tool in mktemp sudo apt-get apt-cache apt-config dpkg dpkg-query \
@@ -53,6 +53,10 @@ prepare_test_copy() {
         -e 's/user_id=$(id -u)/user_id=$(id -u); if [ "$scenario" = root ]; then user_id=0; fi/' \
         -e '/^    helper=\$!/a\
     echo "$helper" >"$sandbox/helper.pid"' \
+        -e '/^    framework=\$!/a\
+    echo "$$" >"$sandbox/bootstrap.pid"' \
+        -e '/^    exit "\$child_status"/i\
+    echo "$child_status" >"$sandbox/framework.status"' \
         bootstrap.sh >"$sandbox/bootstrap.sh"
     cd "$sandbox"
     verify_test_copy bootstrap.sh
@@ -167,7 +171,50 @@ run_case() {
     echo "ok $scenario"
 }
 
+# Run the verified bootstrap copy with a real M4 archive in a pseudo-terminal.
+# $1 selects the dialog outcome and $2 is the expected status at both layers.
+run_framework() {
+    rm -f ready stopped bootstrap.pid framework.status helper.pid expire
+    : >arguments
+    tar -czf release -C framework setup.sh VERSION lib/ui.sh
+    status=0
+    env -i PATH=/usr/bin:/bin TERM=xterm SHELL=/bin/sh sandbox="$sandbox" \
+        scenario=framework outcome="$1" timeout 12 script -qec 'exec /bin/sh ./bootstrap.sh' /dev/null \
+        </dev/null >terminal 2>&1 &
+    session=$!
+    if [ "$1" = block ]; then
+        ticks=0
+        while [ ! -s ready ] && [ "$ticks" -lt 500 ]; do
+            sleep 0.01
+            ticks=$((ticks + 1))
+        done
+        if [ -s ready ]; then kill -TERM "$(cat bootstrap.pid)"; fi
+    fi
+    wait "$session" || status=$?
+    if [ "$status" != "$2" ] || [ "$(cat framework.status)" != "$2" ]; then
+        cat terminal >&2
+        echo "M4 $1 expected $2, got $status" >&2
+        exit 1
+    fi
+    if [ "$1" = invalid ]; then
+        grep -q 'invalid VERSION' terminal
+        [ ! -s arguments ]
+    else
+        grep -Fq "Stratum $(cat framework/VERSION)" terminal
+        [ -s arguments ]
+    fi
+    if [ "$1" = block ]; then [ -s stopped ]; fi
+    [ -z "$(ls -A tmp)" ]
+    [ -s helper.pid ]
+    if kill -0 "$(cat helper.pid)" 2>/dev/null; then exit 1; fi
+    echo "ok framework $1"
+}
+
 prepare_sandbox
+mkdir -p "$sandbox/framework/lib"
+cp setup.sh VERSION "$sandbox/framework"
+cp lib/ui.sh "$sandbox/framework/lib"
+cp tests/fixtures/ui-whiptail.sh "$sandbox/dialog"
 prepare_test_copy
 # A missed terminal rewrite must stop the copy before the execution step.
 sed '/!= terminal/s/!= terminal/!= missing/' bootstrap.sh >incomplete
@@ -323,6 +370,17 @@ run_case child_cancel 1
 run_case child_signal 23
 run_case late_loss 47
 grep -q 'Authorization refresh failed' err
+
+# Replace the guard with the controlled dialog only for the M4 cases.
+mv bin/whiptail guard
+cp dialog bin/whiptail
+chmod 700 bin/whiptail
+run_framework 0 0
+run_framework 255 1
+run_framework block 143
+echo invalid >framework/VERSION
+run_framework invalid 1
+mv guard bin/whiptail
 
 # Rebuild the archive for each unsafe layout. Fail if extraction was attempted.
 echo corrupt >release

@@ -9,8 +9,9 @@ Stratum is a modular provisioning framework designed to simplify the installatio
 The standalone bootstrapper is implemented and [accepted](docs/plans/0002-bootstrapper.md).
 Testing on a Lubuntu VirtualBox guest confirmed package installation,
 clipboard and file transfers, and retries after interruption. Automatic
-display resizing was inconsistent. The v0.1.0 end-to-end run still requires
-the minimal provisioning entry point and a published release archive.
+display resizing was inconsistent. The [v0.1.0 entry point](setup.sh) has passed
+isolated handoff tests and independent review. [Interactive validation](tests/integration/setup.md)
+and a published archive for the live bootstrap test remain pending.
 
 ## Objectives
 
@@ -54,7 +55,13 @@ The standalone bootstrapper prepares the minimum environment required to execute
 
 ### Orchestration
 
-The orchestration layer coordinates the provisioning lifecycle.
+Bootstrap launches `./setup.sh` without arguments from the extracted release
+root as the invoking user. It reports the validated [VERSION](VERSION) on
+standard error and requests one Whiptail welcome dialog through the
+[UI library](lib/ui.sh). Interactive runs require coreutils `stty` to save
+terminal settings and restore them on unsuccessful exit. OK completes the run. No packages or modules are
+installed by the orchestrator. See [the contract](docs/contracts/orchestrator.md)
+for failure and interruption statuses.
 
 ### Provisioning
 

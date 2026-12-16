@@ -117,8 +117,11 @@ directory and substitutes target paths, a fixture digest, a short refresh
 interval and simulated host checks in the copy. It runs outside the checkout
 with an allowlist of local commands. The dispatcher simulates sudo, APT,
 network responses and ownership. The tests build local archives with GNU
-tar and gzip, run an inert setup script and check status, cleanup and
-re-execution. They need a non-root user, GNU coreutils, standard text tools,
+tar and gzip. They exercise a simulated child and the real M4 entry point
+with a Whiptail double under a pseudo-terminal. The M4 cases compare observed
+child and parent statuses, verify helper and workspace cleanup and use the
+[setup test prerequisites](#minimal-provisioning-orchestrator).
+They need a non-root user, GNU coreutils, standard text tools,
 findutils, Dash, Bash, tar and gzip. No live dependency or release is fetched.
 
 Real terminal, authentication, package and HTTPS behaviour require the
@@ -204,6 +207,37 @@ uses a restricted PATH containing only a Whiptail double or no commands.
 The fixture records arguments and simulates outcomes without launching
 a real dialog. Follow the [Lubuntu procedure](../tests/integration/ui.md)
 to check real option parsing, rendering, keyboard input and recovery.
+
+### Minimal provisioning orchestrator
+
+From the repository root as an ordinary user, run the isolated checks.
+
+```bash
+for file in setup.sh tests/unit/setup.sh tests/fixtures/ui-whiptail.sh
+do
+    bash -n "$file" || exit 1
+    shellcheck -x -s bash "$file" || exit 1
+    shfmt -ln bash -i 4 -d "$file" || exit 1
+done
+test -x setup.sh || exit 1
+bash tests/unit/setup.sh
+```
+
+The setup harness copies the entry point, version and library to a private
+release directory. It uses Bash, GNU coreutils, sed, grep, diffutils,
+util-linux `script` and Linux procfs. The restricted PATH exposes only
+Bash, cmp, sleep, stty and the controlled Whiptail fixture. The tests
+exercise invalid releases, repeated execution and signals before and
+after fork. One case injects TERM before the supervisor records the worker
+PID. It confirms the worker reached startup after TERM was latched, checks
+that no dialog ran and verifies status 143 and worker cleanup.
+A double changes echo and canonical input on the private
+pseudo-terminal. The harness compares complete `stty -g` snapshots after
+interruption and forced shutdown without host provisioning. A disposable copy simulates root identity.
+
+Run the shared UI suite above and the [offline bootstrap checks](#offline-bootstrap-checks)
+for regression coverage. The [Lubuntu procedure](../tests/integration/setup.md)
+checks real keyboard input, rendering and terminal restoration separately.
 
 ## 14. Security Validation
 
