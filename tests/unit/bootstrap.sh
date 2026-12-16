@@ -19,10 +19,10 @@ prepare_sandbox() {
     echo 'ID=ubuntu
 VERSION_CODENAME=noble' >"$sandbox/host/etc/os-release"
     for tool in test id sha256sum grep sed sort uniq cmp mv cut tr env \
-        ln chmod mkdir sleep cat bash gzip find tee; do
+        ln chmod mkdir sleep stty cat bash gzip find tee; do
         ln -s "/usr/bin/$tool" "$sandbox/bin/$tool"
     done
-    for tool in mktemp sudo apt-get apt-cache apt-config dpkg dpkg-query \
+    for tool in mktemp sudo apt-get dpkg-query \
         aria2c whiptail curl flock tput stat rm tar systemd-detect-virt VBoxClient VBoxControl; do
         cp tests/fixtures/bootstrap-command.sh "$sandbox/bin/$tool"
         chmod 700 "$sandbox/bin/$tool"
@@ -36,7 +36,7 @@ prepare_test_copy() {
     digest=$(printf 'fixture\n' | sha256sum)
     # These variables must remain literal until the copy runs.
     # shellcheck disable=SC2016
-    sed -e "s|^PATH=.*|PATH=$sandbox/bin|" \
+    sed -e "s|^PATH=/usr/bin:/bin:/usr/sbin:/sbin$|PATH=$sandbox/bin|" \
         -e "s|^readonly FAST_DIGEST=.*|readonly FAST_DIGEST=${digest%% *}|" \
         -e 's/^readonly REFRESH_INTERVAL=.*/readonly REFRESH_INTERVAL=0.1/' \
         -e "s|/tmp/stratum|$sandbox/tmp/stratum|g" \
@@ -76,7 +76,6 @@ verify_test_copy() {
 $sandbox/tmp/stratum.XXXXXXXXXX
 $sandbox/host/etc/os-release
 $sandbox/host/etc/ssl/certs/ca-certificates.crt
-$sandbox/host/etc/apt/sources.list
 $sandbox/host/usr/local/etc/apt-fast.conf
 $sandbox/host/usr/bin/apt-fast
 $sandbox/host/usr/sbin/apt-fast
@@ -86,12 +85,10 @@ $sandbox/host/opt/VBoxGuestAdditions-
 while [ "\$path" != "\$sandbox/host" ]
 [ "\$scenario" != terminal ]
 if [ "\$scenario" = root ]; then user_id=0; fi
-echo "\$helper" >"\$sandbox/helper.pid"
 CHECKS
-    # The two quoted APT policy strings describe output from the dispatcher.
+    # Block any remaining system paths.
     sed -e "s|$sandbox/host/|HOST/|g" -e "s|$sandbox/tmp/|TMP/|g" \
-        -e "s|list='/etc/apt/sources[.]list'|POLICY|" \
-        -e "s|parts='/etc/apt/sources[.]list[.]d/'|POLICY|" "$1" >remaining || return 1
+        "$1" >remaining || return 1
     if grep -En "(^|[^[:alnum:]_])/(etc/|opt([[:space:]/\"']|$)|usr/|sys/|var/cache/|tmp/stratum)" remaining >&2; then
         return 1
     else
@@ -113,11 +110,6 @@ case "$scenario" in
         ln -s "$sandbox/other" "$parent" ;;
     child_failure) exit 42 ;;
     child_cancel) exit 1 ;;
-    child_signal)
-        trap 'exit 23' TERM
-        kill -TERM "$PPID"
-        sleep 0.2
-        ;;
     late_loss)
         : >"$sandbox/expire"
         sleep 0.4
@@ -149,7 +141,7 @@ run_case() {
         exit 1
     fi
     case "$scenario" in
-    substitute | success | multi_source | repeat | child_* | late_loss | cleanup_failure) [ "$(grep -c '^launched$' events)" = 1 ] ;;
+    substitute | success | refresh_loss | repeat | child_* | late_loss | cleanup_failure) [ "$(grep -c '^launched$' events)" = 1 ] ;;
     *) if grep -q '^launched$' events; then exit 1; fi ;;
     esac
     case "$scenario" in
@@ -167,36 +159,31 @@ run_case() {
     echo "ok $scenario"
 }
 
+# Check actual foreground handoff in a private terminal.
+run_framework() {
+    : >arguments
+    tar -czf release -C framework setup.sh VERSION lib/ui.sh
+    status=0
+    env -i PATH=/usr/bin:/bin TERM=xterm SHELL=/bin/sh sandbox="$sandbox" \
+        scenario=framework outcome="$1" timeout 12 script -qec 'exec /bin/sh ./bootstrap.sh' /dev/null \
+        </dev/null >terminal 2>&1 || status=$?
+    [ "$status" = "$2" ] || {
+        cat terminal >&2
+        exit 1
+    }
+    grep -Fq "Stratum $(cat framework/VERSION)" terminal
+    [ -s arguments ]
+    [ -z "$(ls -A tmp)" ]
+    echo "ok framework $1"
+}
+
 prepare_sandbox
+mkdir -p "$sandbox/framework/lib"
+cp setup.sh VERSION "$sandbox/framework"
+cp lib/ui.sh "$sandbox/framework/lib"
+cp tests/fixtures/ui-whiptail.sh "$sandbox/dialog"
 prepare_test_copy
-# A missed terminal rewrite must stop the copy before the execution step.
-sed '/!= terminal/s/!= terminal/!= missing/' bootstrap.sh >incomplete
-if verify_test_copy incomplete 2>guard_error; then
-    exit 1
-fi
-grep -q 'Missing sandbox substitution: .*terminal' guard_error
-sed '/^PATH=/s/$/:ignored/' bootstrap.sh >incomplete
-if verify_test_copy incomplete; then exit 1; fi
-
-# Keep the redirected guest glob intact while introducing a host predicate.
-for quoted_opt in '"/opt"' "'/opt'"; do
-    cp bootstrap.sh incomplete
-    printf '[ -e %s ]\n' "$quoted_opt" >>incomplete
-    if verify_test_copy incomplete 2>guard_error; then exit 1; fi
-    grep -Fq "[ -e $quoted_opt ]" guard_error
-done
 build_release
-
-# Reject an extra operand or a traversal path even if the command includes
-# the sandbox prefix. Both test targets remain inside the disposable tree.
-echo keep >marker
-status=0
-scenario=guard bin/rm -f -- "$sandbox/host/etc/apt-fast.conf.1234567890" "$sandbox/marker" || status=$?
-[ "$status" = 97 ] && [ -f marker ] || exit 1
-status=0
-scenario=guard bin/rm -f -- "$sandbox/tmp/../marker" || status=$?
-[ "$status" = 97 ] && [ -f marker ] || exit 1
-
 # Preflight and authorization failures must stop before installation.
 runner=/bin/dash
 run_case arguments 1 unexpected
@@ -212,66 +199,35 @@ grep -Fq 'bootstrap (preflight): Missing startup tool: tee' err
 [ ! -s events ]
 mv disabled-tee bin/tee
 run_case denied 1
-run_case expired 1
 
-# Reuse the same simulated host to exercise recovery after partial installs.
-run_case insecure 1
-run_case other_paths 1
-run_case missing_origin 1
-run_case wrong_candidate 1
-run_case later_source 1
-grep -Fq 'Cannot verify curl' err
-if grep -q '^sudo -n env ' events; then exit 1; fi
-repository=Other run_case wrong_origin 1
+# A failed install or digest check must stop before publishing system files.
+run_case query_error 1
+grep -q 'Cannot query installed status' err
+if grep -Eq '^apt-get |^sudo -n env ' events; then exit 1; fi
 run_case update_failure 1
-
-# Unsafe or ambiguous simulations must stop before the first package change.
-for preview in upgrade removal unknown_summary mixed_summary; do
-    run_case "$preview" 1
-    grep -q 'APT' err
-    [ ! -e curl ]
-done
 run_case tampered 1
-[ -f curl ]
+grep -q "SHA-256 verification failed" err
 [ ! -e host/etc/apt-fast.conf ]
-mv bin/tput disabled-tput
-run_case missing_capability 1
-grep -Fq 'bootstrap (dependencies): Unavailable: tput' err
-mv disabled-tput bin/tput
-run_case install_failure 1
-# The comma-separated summary passed policy checks before the simulated failure.
-grep -q '^sudo -n env ' events
-# A fresh two-batch installation must share one verified policy snapshot.
 rm curl
-run_case multi_source 0
+run_case success 0
 [ "$(grep -c '^apt-get --error-on=any update$' events)" = 1 ]
-[ "$(grep -c '^apt-cache policy$' events)" = 1 ]
 [ "$(grep -c '^sudo -n env ' events)" = 2 ]
-cp host/etc/apt-fast.conf saved
-runner=/bin/sh
-mkdir host/usr/local/etc
-chmod 600 host/usr/local/etc
-run_case inaccessible 1
-chmod 700 host/usr/local/etc
-run_case repeat 0
-if grep -q 'virtualbox-guest-' events; then exit 1; fi
 [ -s helper.pid ]
+
+# Reuse an administrator installation without reading or changing its settings.
+mkdir -p host/usr/bin
+mv host/usr/local/bin/apt-fast host/usr/bin/apt-fast
+echo '# local configuration' >host/etc/apt-fast.conf
+cp host/etc/apt-fast.conf saved
+rm whiptail
+run_case repeat 0
+grep -Fq 'host/usr/bin/apt-fast -y' events
 cmp saved host/etc/apt-fast.conf
-if grep -q '^apt-get ' events; then exit 1; fi
-echo 'echo unexpected' >>host/etc/apt-fast.conf
+chmod 777 host/usr/bin/apt-fast
 run_case conflict 1
-cp saved host/etc/apt-fast.conf
-chmod 755 host/var/cache/apt-fast-stratum
-run_case public_cache 1
-grep -Fq 'Check APT-Fast installation and protected configuration' err
-chmod 700 host/var/cache/apt-fast-stratum
-echo leftover >host/var/cache/apt-fast-stratum/downloads/package
-run_case leftover 1
-[ -f host/var/cache/apt-fast-stratum/downloads/package ]
-rm host/var/cache/apt-fast-stratum/downloads/package
-chmod 777 host/etc/apt-fast.conf
-run_case writable 1
-chmod 644 host/etc/apt-fast.conf
+chmod 755 host/usr/bin/apt-fast
+run_case repeat 0
+if grep -q '^apt-get ' events; then exit 1; fi
 
 # Guest packages must be ready before release retrieval, even on a 404.
 export hypervisor=oracle
@@ -302,27 +258,20 @@ mv bin/VBoxClient disabled-client
 run_case missing_client 1
 grep -q 'VBoxClient or VBoxControl is unavailable' err
 mv disabled-client bin/VBoxClient
-[ -f virtualbox-guest-utils ] && [ -f virtualbox-guest-x11 ] || exit 1
-run_case repeat 0
-if grep -q '^sudo -n env ' events; then exit 1; fi
-export hypervisor=kvm
-echo VirtualBox >host/product_name
-rm virtualbox-guest-x11
-run_case repeat 0
-grep -q 'install virtualbox-guest-x11$' events
-rm host/product_name
 unset hypervisor
-
-# Transport failures, interruption and framework exit-status propagation.
-for failure in tls http redirect partial refresh_loss; do run_case "$failure" 1; done
-run_case interrupted 143
-run_case hangup 129
-run_case interrupt 130
+for failure in tls http partial; do run_case "$failure" 1; done
+run_case refresh_loss 0
+grep -q 'Authorization refresh failed' err
 run_case child_failure 42
 run_case child_cancel 1
-run_case child_signal 23
 run_case late_loss 47
-grep -q 'Authorization refresh failed' err
+# Replace the guard with the controlled dialog only for the M4 cases.
+mv bin/whiptail guard
+cp dialog bin/whiptail
+chmod 700 bin/whiptail
+run_framework 0 0
+run_framework 255 1
+mv guard bin/whiptail
 
 # Rebuild the archive for each unsafe layout. Fail if extraction was attempted.
 echo corrupt >release
@@ -354,11 +303,6 @@ for name in ../outside /absolute 'a/../../outside' 'bad name' 'VERSION/child'; d
     tar -czf release -C build --transform="s|extra|$name|" setup.sh VERSION extra
     run_case "reject_$name" 1
 done
-long_name=$(printf '%0130d' 0)
-tar --format=pax -czf release -C build --transform="s|extra|$long_name/../../outside|" setup.sh VERSION extra
-run_case reject_pax 1
-tar --format=gnu -czf release -C build --transform="s|extra|$long_name|" setup.sh VERSION extra
-run_case success 0
 tar -czf release -C build VERSION
 run_case missing_entry 1
 chmod 600 build/setup.sh

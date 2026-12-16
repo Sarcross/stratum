@@ -117,8 +117,9 @@ directory and substitutes target paths, a fixture digest, a short refresh
 interval and simulated host checks in the copy. It runs outside the checkout
 with an allowlist of local commands. The dispatcher simulates sudo, APT,
 network responses and ownership. The tests build local archives with GNU
-tar and gzip, run an inert setup script and check status, cleanup and
-re-execution. They need a non-root user, GNU coreutils, standard text tools,
+tar and gzip. They exercise a simulated child and the real M4 entry point
+with a Whiptail double under a pseudo-terminal. The handoff cases check the dialog outcome and cleanup.
+They need a non-root user, GNU coreutils, standard text tools,
 findutils, Dash, Bash, tar and gzip. No live dependency or release is fetched.
 
 Real terminal, authentication, package and HTTPS behaviour require the
@@ -204,6 +205,29 @@ uses a restricted PATH containing only a Whiptail double or no commands.
 The fixture records arguments and simulates outcomes without launching
 a real dialog. Follow the [Lubuntu procedure](../tests/integration/ui.md)
 to check real option parsing, rendering, keyboard input and recovery.
+
+### Minimal provisioning orchestrator
+
+From the repository root as an ordinary user, run the isolated checks.
+
+```bash
+for file in setup.sh tests/unit/setup.sh tests/fixtures/ui-whiptail.sh
+do
+    bash -n "$file" || exit 1
+    shellcheck -x -s bash "$file" || exit 1
+    shfmt -ln bash -i 4 -d "$file" || exit 1
+done
+test -x setup.sh || exit 1
+bash tests/unit/setup.sh
+```
+
+The setup harness uses a private release directory and pseudo-terminal.
+Check invalid input, first-line version handling, library loading, OK,
+Escape, child interruption, terminal recovery and retry. Prefer a few
+observable outcomes per responsibility. Avoid tests coupled to internal
+worker timing or package manager output formats. Run the shared UI
+suite and bootstrap handoff cases alongside it. Use the consolidated
+[Lubuntu checklist](../tests/integration/bootstrap.md) for real interaction.
 
 ## 14. Security Validation
 

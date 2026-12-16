@@ -6,11 +6,12 @@ Stratum is a modular provisioning framework designed to simplify the installatio
 
 ## Project Status
 
-The standalone bootstrapper is implemented and [accepted](docs/plans/0002-bootstrapper.md).
-Testing on a Lubuntu VirtualBox guest confirmed package installation,
-clipboard and file transfers, and retries after interruption. Automatic
-display resizing was inconsistent. The v0.1.0 end-to-end run still requires
-the minimal provisioning entry point and a published release archive.
+[PLAN-0006](docs/plans/0006-simplified-bootstrap-and-setup.md) simplifies
+the bootstrapper and welcome dialog for v0.1.0. Isolated tests cover
+package decisions, release handling and foreground interaction. The maintainer confirmed that bootstrap reached
+the release download on Lubuntu. GitHub returned HTTP 404 before the
+first release was available. The [local package](tests/integration/bootstrap.md)
+passed isolated handoff checks. Live dialog validation is pending.
 
 ## Objectives
 
@@ -54,7 +55,14 @@ The standalone bootstrapper prepares the minimum environment required to execute
 
 ### Orchestration
 
-The orchestration layer coordinates the provisioning lifecycle.
+Bootstrap launches `./setup.sh` without arguments from the extracted release
+root as the invoking user. It reports the validated [VERSION](VERSION) on
+standard error and requests one Whiptail welcome dialog through the
+[UI library](lib/ui.sh). Interactive runs require coreutils `stty` to save
+terminal settings and restore them on unsuccessful exit. OK completes the run. No packages or modules are
+installed by the orchestrator. See [the contract](docs/contracts/orchestrator.md)
+for failure and interruption statuses. Setup waits for the dialog in the
+foreground. A signal sent only to the parent can wait for the dialog to close.
 
 ### Provisioning
 
@@ -72,7 +80,7 @@ The standalone bootstrapper requests the latest published release automatically.
 
 ## Installation
 
-[bootstrap.sh](bootstrap.sh) is available for M2 testing. If the release archive
+[bootstrap.sh](bootstrap.sh) is available for M2 and M4 testing. If the release archive
 is unavailable, the download can stop with HTTP 404. Installed packages
 remain available on retry.
 Do not run it on the WSL development host. See the
@@ -80,22 +88,26 @@ Do not run it on the WSL development host. See the
 
 On an authorized disposable target, a standard user with a terminal and
 sudo access can run `sh /path/to/bootstrap.sh` without arguments or a checkout.
-The script checks Debian or Ubuntu identity and release metadata, requires
+The script checks Debian or Ubuntu identity, requires
 native APT, dpkg and common GNU utilities, and rejects direct root execution.
 Other distribution identifiers are currently unsupported.
 
 Bootstrap can update package indexes, install dependencies including
-Whiptail and leave persistent changes even if a later step fails. It installs
-a [pinned APT-Fast executable](docs/plans/0002-bootstrapper.md#92-external-dependencies)
-at `/usr/local/bin/apt-fast`, with `/etc/apt-fast.conf` and a private
-`/var/cache/apt-fast-stratum/` directory. Updates require explicit review.
-Existing third-party repositories, unrecognized configurations, conflicting
-binaries and interrupted package operations can prevent startup. Inspect
-the reported stage and resolve conflicts manually before retrying. Preserve
+Whiptail and leave persistent changes even if a later step fails. It reuses a protected,
+administrator-managed APT-Fast executable in `/usr/local/bin` or `/usr/bin` and leaves its configuration alone.
+Otherwise it installs the [pinned executable](docs/plans/0002-bootstrapper.md#92-external-dependencies)
+in `/usr/local/bin` with `/etc/apt-fast.conf` and a private `/var/cache/apt-fast-stratum`.
+Resolve conflicting installations or unsafe permissions before retrying. Preserve
 existing user files and never remove active package manager locks.
 
-After initial sudo authentication, checked package transactions run without
-APT or debconf prompts. On detected Ubuntu VirtualBox guests, bootstrap
+Stratum trusts the administrator's authenticated APT sources and existing
+APT-Fast configuration. This can include third-party repositories.
+After sudo authentication, Stratum requests missing packages automatically,
+allows necessary dependency upgrades and forbids removals. It never
+requests a general upgrade. If background refresh fails, Stratum warns
+and continues unprivileged work. A denied administrative command stops the run.
+
+On detected Ubuntu VirtualBox guests, bootstrap
 installs `virtualbox-guest-utils` and `virtualbox-guest-x11` before downloading
 Stratum. It preserves existing Oracle ISO installations under
 `/opt/VBoxGuestAdditions-*`. Guest packages remain installed if GitHub returns

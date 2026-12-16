@@ -3,6 +3,10 @@
 set -eu
 printf '%s\0' "$@" >>"${sandbox:?}/arguments"
 case ${outcome:?} in
+dirty)
+    stty -echo -icanon
+    kill -TERM "$$"
+    ;;
 signal) kill -TERM "$$" ;;
 error)
     printf '%s\n' 'fixture rendering error' >&2
