@@ -261,8 +261,8 @@ required:
 | whiptail | Terminal user interface |
 | virtualbox-guest-utils, virtualbox-guest-x11 | [Ubuntu VirtualBox guest integration](adr/0016-virtualbox-guest-additions.md) |
 
-[ADR-017](adr/0017-host-package-policy.md) governs package selection and trust. The [M2 follow-up](../tests/integration/bootstrap.md#remaining-m2-checks)
-tracks the remaining live validation.
+[ADR-017](adr/0017-host-package-policy.md) governs package selection and trust. The [release record](../tests/integration/bootstrap.md#follow-up-record)
+documents v0.1.0 acceptance and validation.
 
 Git, Python, Node.js, and other development runtimes are not
 initial bootstrap requirements.

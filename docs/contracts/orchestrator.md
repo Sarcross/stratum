@@ -7,7 +7,7 @@
 | Contract Identifier | CONTRACT-ORCHESTRATOR |
 | Component | Provisioning orchestrator (`setup.sh`) |
 | Status | Accepted |
-| Implementation Status | Simplified under PLAN-0006, live validation unverified |
+| Implementation Status | M4 accepted for v0.1.0 on 2026-12-16 |
 | Issue | [#9](https://github.com/Sarcross/stratum/issues/9) |
 | Milestone and release | M4, v0.1.0 |
 | Created | 2026-12-14 |

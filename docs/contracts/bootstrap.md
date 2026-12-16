@@ -7,7 +7,7 @@
 | Contract Identifier | CONTRACT-BOOTSTRAP |
 | Component | Standalone bootstrapper (`bootstrap.sh`) |
 | Status | Accepted |
-| Implementation Status | Implemented, M2 validation pending |
+| Implementation Status | M2 accepted for v0.1.0 on 2026-12-16 |
 | Issue | [#3](https://github.com/Sarcross/stratum/issues/3) |
 | Milestone and release | M2, v0.1.0 |
 | Created | 2026-12-12 |

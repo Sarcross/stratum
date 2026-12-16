@@ -15,5 +15,6 @@ Open Stratum in Codex and type the skill name followed by the task and relevant 
 | [`$stratum-remediate <plan and accepted findings>`](../../.agents/skills/stratum-remediate/SKILL.md) | Verified fixes, regression checks and remaining risks |
 | [`$stratum-commit-message <change selection>`](../../.agents/skills/stratum-commit-message/SKILL.md) | Suggested commit text |
 | [`$stratum-pull-request <plan or task>`](../../.agents/skills/stratum-pull-request/SKILL.md) | Suggested title and complete PR description |
+| [`$stratum-package-release`](../../.agents/skills/stratum-package-release/SKILL.md) with optional release revision | Build and verify the local archive and checksum, or print runnable commands if execution is unavailable |
 
 Invocation grants no additional authority. Follow the [agent instructions](../../AGENTS.md) and [development workflow](agentic-development.md). Keep this catalogue aligned with demonstrated workflow needs and link to authoritative procedures instead of copying them.

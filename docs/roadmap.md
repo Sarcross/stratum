@@ -38,12 +38,10 @@ Milestone completion requires human acceptance. Agents may report observed progr
 
 ## 4. Current Project Status
 
-- The current development target is v0.1.0.
-- M0, M1, M1.1 and M3 are complete.
-- [PLAN-0006](plans/0006-simplified-bootstrap-and-setup.md) was accepted on 2026-12-16. The refactored bootstrap reached HTTP 404 on Lubuntu before the first release was published.
-- The maintainer accepted [PLAN-0002](plans/0002-bootstrapper.md) on 2026-12-13.
-- The bootstrapper passed offline tests and partial Lubuntu integration testing.
-- M2 and M4 remain open for [live validation](../tests/integration/bootstrap.md#remaining-m2-checks), including the M4 welcome dialog and initial release archive.
+- The maintainer accepted [Stratum 0.1.0](https://github.com/Sarcross/stratum/releases/tag/0.1.0), M2 and M4 on 2026-12-16.
+- M0 through M4, including M1.1, are complete for the proof of architecture.
+- [Release evidence](../tests/integration/bootstrap.md#follow-up-record) covers the published archive and the limits of recorded guest testing.
+- v0.2.0 is the next proposed release. Its scope awaits approval.
 
 ## 6. Milestone Register
 
@@ -52,9 +50,9 @@ Milestone completion requires human acceptance. Agents may report observed progr
 | M0 | Architecture and decision records | Complete |
 | M1 | Repository foundation | Complete |
 | M1.1 | Agentic development readiness | Complete |
-| M2 | Bootstrapper | In Progress |
+| M2 | Bootstrapper | Complete |
 | M3 | Shared libraries | Complete |
-| M4 | Provisioning orchestrator | In Progress |
+| M4 | Provisioning orchestrator | Complete |
 | M5 | Functional provisioning modules | Planned |
 | M6 | Testing and recovery | Planned |
 | M7 | Release automation | Planned |
@@ -196,12 +194,11 @@ execute the Stratum provisioning framework.
 - Safe re-execution has been evaluated.
 - Independent review has been completed.
 
-#### Validation remaining after PLAN-0002
+#### Acceptance
 
-The original implementation was accepted. For the refactor, complete the [M2 checklist](../tests/integration/bootstrap.md#remaining-m2-checks)
-and obtain maintainer acceptance before closing the milestone. The live
-handoff requires M4 and a published archive. M7 permits initial manual
-publication with separate authorization.
+The maintainer accepted M2 on 2026-12-16, including the
+[PLAN-0006](plans/0006-simplified-bootstrap-and-setup.md) refactor.
+The latest release endpoint serves the expected framework archive.
 
 #### Dependencies
 
@@ -284,12 +281,14 @@ mechanism for the provisioning framework.
 
 - M1.1.
 - M3 shared UI library under [CONTRACT-UI](contracts/ui.md), complete.
-- An accepted orchestrator contract and an approved implementation plan
-  before implementation begins.
+- [Orchestrator contract](contracts/orchestrator.md) and accepted [PLAN-0005](plans/0005-provisioning-orchestrator.md) and [PLAN-0006](plans/0006-simplified-bootstrap-and-setup.md).
 
-For v0.1.0, the orchestrator displays only a Whiptail welcome dialog
-to validate the bootstrap lifecycle. Interactive component selection
-under [ADR-007](adr/0007-component-selection.md) begins in v0.2.0.
+#### Acceptance
+
+The maintainer accepted M4 on 2026-12-16 for v0.1.0. Its scope covers
+initialization, version reporting, one Whiptail welcome dialog and exit
+handling. Interactive component selection and module execution remain
+future work.
 
 ### M5 - Functional Provisioning Modules
 
@@ -496,6 +495,11 @@ Required validation and independent review must be completed.
 Known limitations must be documented.
 
 Release publication requires human authorization.
+
+The maintainer accepted v0.1.0 on 2026-12-16. The published GitHub
+tag is [`0.1.0`](https://github.com/Sarcross/stratum/releases/tag/0.1.0).
+See the [release record](../tests/integration/bootstrap.md#follow-up-record)
+for the verified download and available validation evidence.
 
 ### v0.2.0 - Framework Foundation
 

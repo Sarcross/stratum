@@ -13,8 +13,10 @@ was executable. A temporary copy of the isolated bootstrap test used this
 archive in both framework cases. OK returned 0 and Escape returned 1.
 Workspace cleanup, the setup suite and the UI suite passed.
 
-1. Merge the reviewed feature branch. Reference [issue #9](https://github.com/Sarcross/stratum/issues/9)
-   without auto-closing it before the interactive guest check.
+The procedure below records the first release workflow. The published
+tag was `0.1.0`. For future packaging use the [skill catalogue](../../docs/workflows/prompts.md).
+
+1. Merge the reviewed feature branch.
 2. From the intended release commit on main, run the following in the
    repository root. The directory must be new. The explicit file list
    keeps development files out and places setup.sh at the archive root.
@@ -40,7 +42,7 @@ Workspace cleanup, the setup suite and the UI suite passed.
 3. Confirm the layout and executable bit. Compare the runtime files with
    the tested candidate. A merge can change archive metadata and its hash.
    Retest changed files before publication.
-4. With maintainer authorization, tag that commit `v0.1.0` and publish a
+4. With maintainer authorization, tag that commit and publish a
    stable GitHub Release marked latest. Attach **stratum.tar.gz** explicitly.
    GitHub's generated source archive has a wrapper directory. Keep bootstrap.sh
    separate for the initial invocation. No permanent framework install is
@@ -53,11 +55,13 @@ curl -q -fSL --proto '=https' --proto-redir '=https' \
     cmp stratum.tar.gz downloaded.tar.gz
 ```
 
-## Remaining M2 checks
+<a id="remaining-m2-checks"></a>
+
+## Guest checklist
 
 Use one separately authorized disposable Lubuntu snapshot for M2 and M4.
 Never provision WSL. Record revision, guest details and observed results
-in the follow-up record below. Close issue #9 after interactive M4 verification and integration. Obtain maintainer acceptance before closing M2, M4 and the release.
+in the follow-up record below.
 
 1. Require authorization for the guest, network, sudo and persistent package
    changes. Use a standard account. Record existing sources, installed tools,
@@ -78,7 +82,18 @@ in the follow-up record below. Close issue #9 after interactive M4 verification 
 
 ## Follow-up record
 
-Record the final tag, commit, asset digest, public download comparison and guest observations here.
+The maintainer accepted M2, M4 and [Stratum 0.1.0](https://github.com/Sarcross/stratum/releases/tag/0.1.0)
+on 2026-12-16. The actual tag is `0.1.0`, without the conventional v prefix.
+
+The bootstrapper's public latest-release URL returned a byte-for-byte match
+for the archive built from `260ef184ea5b263918591f3670867d4ee24f599a`.
+The downloaded SHA-256 matched the GitHub asset digest
+`04c8bb75262ebc44a8c84f89f59e64ac1b982e3e2647dd54d13775752127dea1`.
+
+The earlier Lubuntu report covered the run through the pre-publication
+404. Isolated tests covered the dialog and cleanup. The public download
+check did not execute the archive. No separate post-publication Lubuntu
+results were recorded here.
 
 Historical evidence before PLAN-0006 follows.
 
@@ -87,5 +102,3 @@ Historical evidence before PLAN-0006 follows.
 | PLAN-0003 VAL-005 | Passed | 2026-12-13, Lubuntu VM. The maintainer confirmed expected bootstrapper behaviour after refactoring. Branch head at report time was `70e40a9`. |
 | AC-002–004, AC-007, AC-009 | Not Run | Outstanding comparisons and live status checks only. Prior results are recorded in PLAN-0002 §14. |
 | AC-010 | Blocked | M4 and the published archive are required. |
-
-Milestone acceptance remains pending.
