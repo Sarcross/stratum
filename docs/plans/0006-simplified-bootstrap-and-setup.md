@@ -5,7 +5,7 @@
 | Field | Value |
 |---|---|
 | Plan Identifier | PLAN-0006 |
-| Status | In Review |
+| Status | Accepted |
 | GitHub Issue | Unassigned · maintainer request after independent review |
 | Milestone | M2 and M4, before v0.1.0 |
 | Target Release | v0.1.0 |
@@ -228,11 +228,14 @@ interruption as permission to continue.
 | ID | Observable outcome | Verification | Status |
 |---|---|---|---|
 | AC-1 | A reviewer can trace startup and locate package lists, defaults and welcome text directly. Record actual lengths and explain exceptions. | VAL-1 | Satisfied |
-| AC-2 | Missing packages use the intended manager and restrictions. A commented source cannot veto installation. Existing APT-Fast configuration survives a retry. A bad new download is never published. | VAL-2, 4 | Pending |
-| AC-3 | Eligible guests get utilities before retrieval. Manual Oracle installations are preserved. No repeated pre-stage sudo checks occur. | VAL-1, 2, 4 | Pending |
-| AC-4 | Unsafe archives and failed package commands prevent launch. Successful handoff preserves ordinary status and removes owned resources. | VAL-2, 4 | Pending |
-| AC-5 | One versioned dialog, OK succeeds, Escape and interruption stop safely, terminal remains usable. | VAL-3, 4 | Pending |
+| AC-2 | Missing packages use the intended manager and restrictions. A commented source cannot veto installation. Existing APT-Fast configuration survives a retry. A bad new download is never published. | VAL-2, 4 | Satisfied |
+| AC-3 | Eligible guests get utilities before retrieval. Manual Oracle installations are preserved. No repeated pre-stage sudo checks occur. | VAL-1, 2, 4 | Satisfied |
+| AC-4 | Unsafe archives and failed package commands prevent launch. Successful handoff preserves ordinary status and removes owned resources. | VAL-2, 4 | Satisfied |
+| AC-5 | One versioned dialog, OK succeeds, Escape and interruption stop safely, terminal remains usable. | VAL-3, 4 | Satisfied |
 | AC-6 | Current guidance describes the simplified behaviour and limitations. Independent review has no unresolved blocking findings. | VAL-1, 5 | Satisfied |
+
+AC-2 through AC-5 were accepted on the isolated results. The maintainer
+transferred the remaining live portions of VAL-4 to release validation.
 
 ## 13. Decision and discovery log
 
@@ -260,7 +263,7 @@ while documentation was being synchronized.
 | VAL-1 | Run sh -n or bash -n as appropriate, ShellCheck, shfmt, wc -l and git diff --check. Walk through the main path and documentation. | Local | Passed | Syntax, ShellCheck, shfmt and whitespace checks passed on 2026-12-16. |
 | VAL-2 | sh tests/unit/bootstrap.sh with doubles. Cover fresh and repeat runs, guest eligibility, package failure, bad digest, unsafe archive, handoff status and cleanup including helper exit. | Isolated | Passed | Final suite passed including query_error and foreground handoff. |
 | VAL-3 | bash tests/unit/setup.sh and bash tests/unit/ui.sh. Cover version and library failure, OK, Escape, interrupted dialog and terminal recovery. | Private pseudo-terminal | Passed | Both suites passed including terminal recovery. |
-| VAL-4 | One authorized Lubuntu checklist on final scripts. Check install, refresh and cleanup, guest tools, published handoff, OK, Escape, Ctrl+C and a safe repeat. Record any missing live evidence separately. | Disposable VM | Not Run | Assumed for proceeding at maintainer direction. No guest run or release verification observed. |
+| VAL-4 | One authorized Lubuntu checklist on final scripts. Check install, refresh and cleanup, guest tools, published handoff, OK, Escape, Ctrl+C and a safe repeat. Record any missing live evidence separately. | Lubuntu | Blocked | Maintainer reached release retrieval on 2026-12-16 and reported HTTP 404. No asset had been published. |
 | VAL-5 | Independent review of actual diff, scope and validation. Resolve P0/P1 and record any approved deferrals. | Separate session | Passed | P2 resolved and independently rechecked. |
 
 ## 15. Handoff and remaining work
@@ -272,9 +275,10 @@ The three unit scripts now total 589 lines. The first bootstrap run
 caught an overly broad test PATH rewrite that removed the launch line.
 Narrowing it to the startup assignment restored the real handoff.
 
-The scripts, fixtures, contracts, guidance and guest checklist are ready
-for maintainer review. AC-2 through AC-5 passed offline. Live observations
-remain separate under VAL-4. No host provisioning or publication occurred.
+The maintainer accepted commit 7f0ad60. A local archive built from it
+passed the controlled bootstrap handoff, setup and UI suites. See the
+[v0.1.0 checklist](../../tests/integration/bootstrap.md) for the artifact
+digest, remaining live checks and issue #9. No release was published.
 
 ## 16. Definition of done
 
@@ -282,8 +286,8 @@ remain separate under VAL-4. No host provisioning or publication occurred.
 - [x] Focused tests, static checks and repeat execution verified.
 - [x] Evidence, limitations and outstanding work recorded.
 - [x] Independent review and required fixes complete.
-- [ ] Guest validation independently observed.
-- [ ] Maintainer acceptance recorded.
+- [x] Remaining guest validation transferred to the v0.1.0 checklist by the maintainer.
+- [x] Maintainer acceptance recorded.
 
 ## 17. Approval and acceptance record
 
@@ -293,8 +297,8 @@ Approved by the maintainer on 2026-12-16 in the implementation session, includin
 
 ### 17.2 Approved scope changes
 
-None.
+On 2026-12-16 the maintainer accepted offline results and moved live handoff verification to release validation.
 
 ### 17.3 Final acceptance
 
-Implementation approval recorded above. Final acceptance of the resulting changes remains with the maintainer.
+Accepted by the maintainer on 2026-12-16. M2, M4 and v0.1.0 acceptance remain separate.

@@ -8,9 +8,10 @@ Stratum is a modular provisioning framework designed to simplify the installatio
 
 [PLAN-0006](docs/plans/0006-simplified-bootstrap-and-setup.md) simplifies
 the bootstrapper and welcome dialog for v0.1.0. Isolated tests cover
-package decisions, release handling and foreground interaction. Live
-[disposable Lubuntu validation](tests/integration/bootstrap.md) of the
-refactor and a published release remain unverified.
+package decisions, release handling and foreground interaction. The maintainer confirmed that bootstrap reached
+the release download on Lubuntu. GitHub returned HTTP 404 before the
+first release was available. The [local package](tests/integration/bootstrap.md)
+passed isolated handoff checks. Live dialog validation is pending.
 
 ## Objectives
 

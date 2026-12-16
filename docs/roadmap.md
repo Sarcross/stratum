@@ -40,10 +40,10 @@ Milestone completion requires human acceptance. Agents may report observed progr
 
 - The current development target is v0.1.0.
 - M0, M1, M1.1 and M3 are complete.
-- M4 and M2 share the simplified [PLAN-0006](plans/0006-simplified-bootstrap-and-setup.md) validation cycle.
+- [PLAN-0006](plans/0006-simplified-bootstrap-and-setup.md) was accepted on 2026-12-16. The refactored bootstrap reached HTTP 404 on Lubuntu before the first release was published.
 - The maintainer accepted [PLAN-0002](plans/0002-bootstrapper.md) on 2026-12-13.
 - The bootstrapper passed offline tests and partial Lubuntu integration testing.
-- M2 remains open for [live validation](../tests/integration/bootstrap.md#remaining-m2-checks), including the M4 welcome dialog and initial release archive.
+- M2 and M4 remain open for [live validation](../tests/integration/bootstrap.md#remaining-m2-checks), including the M4 welcome dialog and initial release archive.
 
 ## 6. Milestone Register
 
@@ -406,8 +406,7 @@ Stratum release artifacts.
 - Applicable release packaging contract.
 - Relevant validation infrastructure.
 
-The initial release may use a documented manual publication
-procedure if automated publication is not yet available.
+Use the [manual v0.1.0 procedure](../tests/integration/bootstrap.md#prepare-the-first-release) until release automation is available.
 
 ### M8 - Platform Compatibility Validation
 

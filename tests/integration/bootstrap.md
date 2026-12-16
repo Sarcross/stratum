@@ -1,10 +1,63 @@
 # Combined bootstrap and welcome dialog validation
 
+## Prepare the first release
+
+The maintainer reported that the refactored bootstrap reached the download
+on Lubuntu and stopped at HTTP 404. GitHub had no published release on
+2026-12-16. The welcome dialog was not reached.
+
+The local candidate at `dist/v0.1.0/stratum.tar.gz` came from `7f0ad60`.
+Its SHA-256 is `c5172e909a336fce86e0655808f859e15615d6bde27d40264e5354e1c07de556`.
+The three runtime files matched the checkout byte for byte and setup.sh
+was executable. A temporary copy of the isolated bootstrap test used this
+archive in both framework cases. OK returned 0 and Escape returned 1.
+Workspace cleanup, the setup suite and the UI suite passed.
+
+1. Merge the reviewed feature branch. Reference [issue #9](https://github.com/Sarcross/stratum/issues/9)
+   without auto-closing it before the interactive guest check.
+2. From the intended release commit on main, run the following in the
+   repository root. The directory must be new. The explicit file list
+   keeps development files out and places setup.sh at the archive root.
+
+```sh
+(
+    set -eu
+    revision=$(git rev-parse HEAD)
+    output=dist/v0.1.0-$revision
+    mkdir -p dist
+    mkdir "$output"
+    git show "$revision:VERSION" >"$output/version.txt"
+    printf '0.1.0\n' | cmp - "$output/version.txt"
+    git -c tar.umask=0022 archive --format=tar.gz \
+        --output="$output/stratum.tar.gz" "$revision" VERSION setup.sh lib/ui.sh
+    cd "$output"
+    gzip -t stratum.tar.gz
+    tar -tzvf stratum.tar.gz
+    sha256sum stratum.tar.gz >stratum.tar.gz.sha256
+)
+```
+
+3. Confirm the layout and executable bit. Compare the runtime files with
+   the tested candidate. A merge can change archive metadata and its hash.
+   Retest changed files before publication.
+4. With maintainer authorization, tag that commit `v0.1.0` and publish a
+   stable GitHub Release marked latest. Attach **stratum.tar.gz** explicitly.
+   GitHub's generated source archive has a wrapper directory. Keep bootstrap.sh
+   separate for the initial invocation. No permanent framework install is
+   expected. Bootstrap extracts, runs the welcome dialog and removes its workspace.
+5. From the output directory, verify the public endpoint against the local package.
+
+```sh
+curl -q -fSL --proto '=https' --proto-redir '=https' \
+    -o downloaded.tar.gz https://github.com/Sarcross/stratum/releases/latest/download/stratum.tar.gz &&
+    cmp stratum.tar.gz downloaded.tar.gz
+```
+
 ## Remaining M2 checks
 
 Use one separately authorized disposable Lubuntu snapshot for M2 and M4.
 Never provision WSL. Record revision, guest details and observed results
-in [PLAN-0006 §14](../../docs/plans/0006-simplified-bootstrap-and-setup.md#14-validation-evidence).
+in the follow-up record below. Close issue #9 after interactive M4 verification and integration. Obtain maintainer acceptance before closing M2, M4 and the release.
 
 1. Require authorization for the guest, network, sudo and persistent package
    changes. Use a standard account. Record existing sources, installed tools,
@@ -24,6 +77,8 @@ in [PLAN-0006 §14](../../docs/plans/0006-simplified-bootstrap-and-setup.md#14-v
    restore the authorized snapshot.
 
 ## Follow-up record
+
+Record the final tag, commit, asset digest, public download comparison and guest observations here.
 
 Historical evidence before PLAN-0006 follows.
 
